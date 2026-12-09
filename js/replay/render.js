@@ -2,16 +2,18 @@
 import { posAt, inViolation, isAirborne } from "./data.js";
 
 const TAU = Math.PI * 2;
-const GLYPH = [4.5, 6, 7.5];                 // half-length in px by class S, M, L
+export const GLYPH = [5, 6.5, 8];                 // half-length in px by class S, M, L
+const HELD_HALO_S = 45;                           // the held-flight halo fades over this many airborne seconds
 
 export function readTheme(el) {
   const cs = getComputedStyle(el);
   const v = (name, fallback) => (cs.getPropertyValue(name) || fallback).trim();
   return {
     surface: v("--surface", "#fff"), ink: v("--ink", "#191919"), ink2: v("--ink2", "#666"), grid: v("--grid", "#e7e7e7"),
-    tube: v("--tube", "#d9e0e8"), tubeEdge: v("--tube-edge", "#9fb0c4"), context: v("--context", "#e6e8ec"),
+    tube: v("--tube", "#cfd8e2"), tubeEdge: v("--tube-edge", "#8ea2b9"), context: v("--context", "#eef0f3"),
     ops: [v("--op-a", "#257de0"), v("--op-b", "#f2a600"), v("--op-c", "#00b894")],
     violation: v("--violation", "#dc3c3d"), queue: v("--queue", "#666"),
+    font: getComputedStyle(document.body).fontFamily,
   };
 }
 
@@ -39,8 +41,8 @@ export class StaticLayer {
       ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
     }
     ctx.stroke();
-    // corridor pieces used by the scene: true width, at least 2 px
-    const w = Math.max(2, net.corridor_width_m * cam.scale);
+    // corridor pieces used by the scene: true width, at least 3 px
+    const w = Math.max(3, net.corridor_width_m * cam.scale);
     ctx.lineCap = "butt"; ctx.strokeStyle = theme.tube; ctx.lineWidth = w; ctx.beginPath();
     for (const t of net.tubes) {
       if (!inView(t.a[0], t.a[1], t.b[0], t.b[1])) continue;
@@ -48,21 +50,19 @@ export class StaticLayer {
       ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
     }
     ctx.stroke();
-    if (cam.scale > 0.03) {                    // centreline and direction chevrons
+    if (cam.scale > 0.03) {                    // centreline, and direction chevrons when there is room for them
       ctx.strokeStyle = theme.tubeEdge; ctx.lineWidth = 1; ctx.beginPath();
       for (const t of net.tubes) {
         if (!inView(t.a[0], t.a[1], t.b[0], t.b[1])) continue;
         const a = cam.toScreen(t.a[0], t.a[1]), b = cam.toScreen(t.b[0], t.b[1]);
         ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-        if (cam.scale > 0.04) {
+        if (cam.scale > 0.08) {
           const dx = t.b[0] - t.a[0], dy = t.b[1] - t.a[1], len = Math.hypot(dx, dy);
           const ux = dx / len, uy = dy / len, step = 250;
           for (let s = step / 2; s < len; s += step) {
-            const px = t.a[0] + ux * s, py = t.a[1] + uy * s;
-            const p = cam.toScreen(px, py);
+            const p = cam.toScreen(t.a[0] + ux * s, t.a[1] + uy * s);
             const h = Math.min(5, w * 0.45);
-            // chevron pointing along +u (screen y is flipped)
-            const ax = ux, ay = -uy;
+            const ax = ux, ay = -uy;             // screen direction of the flow
             ctx.moveTo(p[0] - ax * h - ay * h, p[1] - ay * h + ax * h);
             ctx.lineTo(p[0], p[1]);
             ctx.lineTo(p[0] - ax * h + ay * h, p[1] - ay * h - ax * h);
@@ -87,27 +87,64 @@ export class StaticLayer {
       ctx.moveTo(p[0] + gr, p[1]); ctx.arc(p[0], p[1], gr, 0, TAU);
     }
     ctx.stroke(); ctx.setLineDash([]);
-    // entries: triangles along the spawn heading
-    ctx.fillStyle = theme.ink;
+    // entries: hollow triangles along the spawn heading (aircraft are the only filled triangles)
+    ctx.fillStyle = theme.surface; ctx.strokeStyle = theme.ink; ctx.lineWidth = 1.5; ctx.lineJoin = "round";
     for (const e of net.entries) {
       const p = cam.toScreen(e.xy[0], e.xy[1]);
-      const th = (e.heading_deg * Math.PI) / 180;
-      triangle(ctx, p[0], p[1], th, 7);
-      ctx.fill();
+      triangle(ctx, p[0], p[1], (e.heading_deg * Math.PI) / 180, 7);
+      ctx.fill(); ctx.stroke();
     }
-    // labels
-    if (cam.scale > 0.045) {
-      ctx.font = `600 11px ${getComputedStyle(document.body).fontFamily}`;
-      ctx.fillStyle = theme.ink2; ctx.textAlign = "center"; ctx.textBaseline = "top";
-      for (const e of net.entries) { const p = cam.toScreen(e.xy[0], e.xy[1]); ctx.fillText(e.id, p[0], p[1] + 9); }
-      ctx.textBaseline = "bottom";
-      for (const x of net.exits) { const p = cam.toScreen(x.goal[0], x.goal[1]); ctx.fillText(x.id, p[0], p[1] - gr - 2); }
+    // labels: behind the entry, beyond the goal circle; an exit label is dropped when the same port's entry is next to it
+    if (cam.scale > 0.03) {
+      const fs = cam.scale > 0.045 ? 11 : 10;
+      ctx.font = `600 ${fs}px ${theme.font}`;
+      ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = theme.surface; ctx.fillStyle = theme.ink2;
+      const placed = [];                                   // label boxes already drawn; later labels that collide are skipped
+      const entryAt = new Map();
+      for (const e of net.entries) {
+        const p = cam.toScreen(e.xy[0], e.xy[1]);
+        entryAt.set(e.id, p);
+        const th = (e.heading_deg * Math.PI) / 180;
+        const back = [-Math.cos(th), Math.sin(th)], side = [back[1], -back[0]];
+        // behind the entry first; if that collides, beside it; as a last resort draw it anyway
+        placeLabel(ctx, e.id, p, back, 14, fs, placed, false) || placeLabel(ctx, e.id, p, side, 12, fs, placed, false)
+          || placeLabel(ctx, e.id, p, [-side[0], -side[1]], 12, fs, placed, false) || placeLabel(ctx, e.id, p, back, 14, fs, placed, true);
+      }
+      const ends = net.tubes.map((t) => t.b);
+      for (const x of net.exits) {
+        const p = cam.toScreen(x.goal[0], x.goal[1]);
+        const ep = entryAt.get(x.id);
+        if (ep && Math.hypot(ep[0] - p[0], ep[1] - p[1]) < 80) continue;   // the same port's entry label is next to it
+        // flow direction into the goal: from the nearest tube end
+        let best = null, bd = Infinity;
+        for (const b of ends) { const d = (b[0] - x.goal[0]) ** 2 + (b[1] - x.goal[1]) ** 2; if (d < bd) { bd = d; best = b; } }
+        let dir = [0, -1];
+        if (best) { const dx = x.goal[0] - best[0], dy = x.goal[1] - best[1], l = Math.hypot(dx, dy) || 1; dir = [dx / l, -dy / l]; }
+        placeLabel(ctx, x.id, p, dir, gr + 6, fs, placed, false);
+      }
     }
   }
 }
 
+/** Haloed label at p + dir * dist (screen space), anchored away from the point; skipped when it would overlap one
+ *  already placed (unless `force`), and recorded in `placed` when drawn. */
+function placeLabel(ctx, text, p, dir, dist, fs, placed, force) {
+  const x = p[0] + dir[0] * dist, y = p[1] + dir[1] * dist;
+  const align = dir[0] > 0.35 ? "left" : dir[0] < -0.35 ? "right" : "center";
+  const base = Math.abs(dir[0]) > 0.35 ? "middle" : dir[1] > 0 ? "top" : "bottom";
+  const w = ctx.measureText(text).width + 4, h = fs + 2;
+  const x0 = align === "left" ? x : align === "right" ? x - w : x - w / 2;
+  const y0 = base === "top" ? y : base === "bottom" ? y - h : y - h / 2;
+  const box = [x0, y0, x0 + w, y0 + h];
+  if (!force && placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) return false;
+  placed.push(box);
+  ctx.textAlign = align; ctx.textBaseline = base;
+  ctx.strokeText(text, x, y); ctx.fillText(text, x, y);
+  return true;
+}
+
 /** Path of an isosceles triangle centred at (x, y) pointing along world heading th (radians, y up). */
-function triangle(ctx, x, y, th, h) {
+export function triangle(ctx, x, y, th, h) {
   const c = Math.cos(th), s = -Math.sin(th);    // screen y is flipped
   const bx = -c * h * 0.9, by = -s * h * 0.9, nx = -s, ny = c;
   ctx.beginPath();
@@ -120,15 +157,17 @@ function triangle(ctx, x, y, th, h) {
 /** Draw the dynamic layer at time t. Returns counters for the pane. */
 export function drawDynamic(ctx, run, net, t, cam, theme, opts = {}) {
   const uav = run.uav;
+  const W = cam.w, H = cam.h;
   let airborne = 0;
   // trails
-  if (opts.trails) {
+  const trail = opts.trailSeconds || 0;
+  if (trail > 0) {
     ctx.lineWidth = 1; ctx.globalAlpha = 0.35;
     for (const u of uav) {
       if (!isAirborne(u, t)) continue;
       ctx.strokeStyle = theme.ops[u.op]; ctx.beginPath();
       let first = true;
-      for (let s = Math.max(u.dep, t - 8); s <= t; s += 2) {
+      for (let s = Math.max(u.dep, t - trail); s <= t; s += 2) {
         const p = posAt(u, s); if (!p) continue;
         const q = cam.toScreen(p[0], p[1]);
         if (first) { ctx.moveTo(q[0], q[1]); first = false; } else ctx.lineTo(q[0], q[1]);
@@ -140,29 +179,60 @@ export function drawDynamic(ctx, run, net, t, cam, theme, opts = {}) {
   }
   // pairs closer than 50 m during this second
   const pairs = run.pairsByFrame.get(Math.min(run.T, Math.ceil(t))) || [];
+  let pairsInView = 0;
   if (pairs.length) {
-    ctx.strokeStyle = theme.violation; ctx.lineWidth = 1.5; ctx.beginPath();
+    ctx.strokeStyle = theme.violation; ctx.lineWidth = 2; ctx.beginPath();
     for (const [i, j] of pairs) {
       const a = posAt(uav[i], t), b = posAt(uav[j], t);
       if (!a || !b) continue;
       const p = cam.toScreen(a[0], a[1]), q = cam.toScreen(b[0], b[1]);
+      if ((p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H) || (q[0] >= 0 && q[0] <= W && q[1] >= 0 && q[1] <= H)) pairsInView++;
       ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]);
     }
     ctx.stroke();
   }
-  // aircraft
-  const ringR = Math.max(8, 25 * cam.scale);
+  // aircraft; rings are drawn in a second pass so that neighbours never cover them
+  const ringR = Math.max(12, 25 * cam.scale);
+  const violating = [], offscreen = [];
+  ctx.lineJoin = "round";
   for (const u of uav) {
     const p = posAt(u, t);
     if (!p) continue;
     airborne++;
     const q = cam.toScreen(p[0], p[1]);
-    if (inViolation(u, t)) {
-      ctx.strokeStyle = theme.violation; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q[0], q[1], ringR, 0, TAU); ctx.stroke();
+    const viol = inViolation(u, t);
+    const visible = q[0] >= -ringR && q[0] <= W + ringR && q[1] >= -ringR && q[1] <= H + ringR;
+    if (viol) { if (visible) violating.push(q); else offscreen.push(q); }
+    if (!visible) continue;
+    if (u.hold > 0 && t - u.dep < HELD_HALO_S) {       // held by the plan: a fading dashed halo after take-off
+      ctx.globalAlpha = 1 - (t - u.dep) / HELD_HALO_S;
+      ctx.setLineDash([3, 2]); ctx.strokeStyle = theme.ink2; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(q[0], q[1], GLYPH[u.cls] + 5, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
     }
     triangle(ctx, q[0], q[1], p[2], GLYPH[u.cls]);
     ctx.fillStyle = theme.ops[u.op]; ctx.fill();
-    ctx.strokeStyle = theme.surface; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = theme.surface; ctx.lineWidth = 1.25; ctx.stroke();
+    if (opts.hover === u.id) {
+      ctx.strokeStyle = theme.ink; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(q[0], q[1], GLYPH[u.cls] + 4, 0, TAU); ctx.stroke();
+    }
+  }
+  if (violating.length) {
+    ctx.fillStyle = theme.violation; ctx.strokeStyle = theme.violation; ctx.lineWidth = 2;
+    for (const q of violating) {
+      ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.arc(q[0], q[1], ringR, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1; ctx.stroke();
+    }
+  }
+  // conflicts outside the view: red chevrons on the edge, pointing at them
+  if (offscreen.length) {
+    ctx.fillStyle = theme.violation;
+    for (const q of offscreen) {
+      const cx = Math.min(W - 10, Math.max(10, q[0])), cy = Math.min(H - 10, Math.max(10, q[1]));
+      const th = Math.atan2(-(q[1] - cy), q[0] - cx);     // world-style heading (y up) towards the aircraft
+      triangle(ctx, cx, cy, th, 6); ctx.fill();
+    }
   }
   // ground queues: released but not yet departed, stacked behind the entry
   const byEntry = new Map();
@@ -174,25 +244,25 @@ export function drawDynamic(ctx, run, net, t, cam, theme, opts = {}) {
   }
   if (byEntry.size) {
     const entry = new Map(net.entries.map((e) => [e.id, e]));
-    ctx.lineWidth = 1.5; ctx.strokeStyle = theme.queue;
+    ctx.lineWidth = 1.5;
     for (const [id, list] of byEntry) {
       const e = entry.get(id); if (!e) continue;
       list.sort((a, b) => a.release - b.release);
       const th = (e.heading_deg * Math.PI) / 180, bx = -Math.cos(th), by = Math.sin(th);   // behind, in screen space
       const p = cam.toScreen(e.xy[0], e.xy[1]);
       list.forEach((u, k) => {
-        const d = 14 + 9 * k;
-        ctx.setLineDash(u.hold > 0 ? [2, 2] : []);
-        ctx.beginPath(); ctx.arc(p[0] + bx * d, p[1] + by * d, 3.5, 0, TAU); ctx.stroke();
+        const d = 16 + 11 * k;
+        ctx.beginPath(); ctx.arc(p[0] + bx * d, p[1] + by * d, 4.5, 0, TAU);
+        if (u.hold > 0) { ctx.globalAlpha = 0.5; ctx.fillStyle = theme.ink2; ctx.fill(); ctx.globalAlpha = 1; }
+        else { ctx.strokeStyle = theme.queue; ctx.stroke(); }
       });
     }
-    ctx.setLineDash([]);
   }
-  return { airborne, pairsNow: pairs.length };
+  return { airborne, pairsNow: pairs.length, pairsInView };
 }
 
 /** Index of the airborne UAV nearest to screen point (sx, sy) within radius px, or -1. */
-export function hitTest(run, t, cam, sx, sy, radius = 12) {
+export function hitTest(run, t, cam, sx, sy, radius = 14) {
   let best = -1, bd = radius * radius;
   for (const u of run.uav) {
     const p = posAt(u, t); if (!p) continue;

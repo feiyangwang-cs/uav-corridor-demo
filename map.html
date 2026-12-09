@@ -28,7 +28,8 @@ html, body { height: 100%; margin: 0; background: var(--surface); color: var(--i
   border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15); padding: 8px 12px; }
 .panel summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .panel p { margin: 6px 0; }
-#panel { top: 10px; left: 10px; width: 320px; max-width: calc(100vw - 20px); max-height: calc(100vh - 20px); overflow: auto; }
+#panel { top: 10px; left: 10px; width: 320px; max-width: calc(100vw - 20px); max-height: calc(100vh - 300px); overflow: auto; }
+body.embed #back { display: none; } body.embed #legend { bottom: 10px; }
 #legend { bottom: 24px; left: 10px; max-width: calc(100vw - 20px); }
 #legend ul { list-style: none; margin: 6px 0 0; padding: 0; }
 #legend li { display: flex; align-items: center; gap: 8px; margin: 3px 0; color: var(--ink2); }
@@ -407,5 +408,11 @@ html, body { height: 100%; margin: 0; background: var(--surface); color: var(--i
 })();
 </script>
 <a id="back" class="panel" href="./" style="top:10px;right:10px;text-decoration:none;font-weight:600;padding:6px 10px">← Back to the demo</a>
+<script>
+if (new URLSearchParams(location.search).get("embed") === "1") {
+  document.body.classList.add("embed");
+  for (const d of document.querySelectorAll("#panel details, #legend details")) d.open = false;
+}
+</script>
 </body>
 </html>

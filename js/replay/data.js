@@ -24,9 +24,16 @@ export function decodeRun(raw) {
     viol: Uint8Array.from(u.viol), act: Uint8Array.from(u.act),
   }));
   const violK = new Float64Array(T + 2), actK = new Float64Array(T + 2);
+  let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
   for (const u of uav) {
     if (u.t0 == null) continue;
-    for (let k = 0; k < u.n; k++) { violK[u.t0 + k] += u.viol[k]; actK[u.t0 + k] += u.act[k]; }
+    for (let k = 0; k < u.n; k++) {
+      violK[u.t0 + k] += u.viol[k]; actK[u.t0 + k] += u.act[k];
+      if (u.viol[k]) {
+        const x = u.x[k], y = u.y[k];
+        if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
+      }
+    }
   }
   const cumViol = new Float64Array(T + 2), cumAct = new Float64Array(T + 2);
   for (let k = 0; k <= T + 1; k++) {
@@ -34,13 +41,42 @@ export function decodeRun(raw) {
     cumAct[k] = (k ? cumAct[k - 1] : 0) + actK[k];
   }
   const pairsByFrame = new Map();
+  const pairCount = new Uint16Array(T + 2);
   for (const [t, i, j] of raw.pairs) {
     if (!pairsByFrame.has(t)) pairsByFrame.set(t, []);
     pairsByFrame.get(t).push([i, j]);
+    pairCount[Math.min(T + 1, t)]++;
   }
+  let firstPair = -1;
+  for (let k = 0; k <= T + 1; k++) if (pairCount[k]) { firstPair = k; break; }
+  // start of the busiest 30-second window
+  const win = 30;
+  let sum = 0, bestSum = 0, bestEnd = -1;
+  for (let k = 0; k <= T + 1; k++) {
+    sum += pairCount[k];
+    if (k >= win) sum -= pairCount[k - win];
+    if (sum > bestSum) { bestSum = sum; bestEnd = k; }
+  }
+  const busiest = bestEnd >= 0 ? Math.max(0, bestEnd - win) : -1;
   const heldReleases = uav.filter((u) => u.hold > 0).map((u) => u.release).sort((a, b) => a - b);
   const { uav: _u, pairs: _p, ...meta } = raw;
-  return { meta, T, uav, cumViol, cumAct, pairsByFrame, heldReleases, summary: raw.summary, stored: raw.stored };
+  return {
+    meta, T, uav, cumViol, cumAct, pairsByFrame, pairCount, firstPair, busiest, heldReleases,
+    conflictBox: bx0 < Infinity ? [bx0, by0, bx1, by1] : null,
+    summary: raw.summary, stored: raw.stored,
+  };
+}
+
+export function unionBox(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+}
+
+export function padBox(box, pad, limit) {
+  const b = [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad];
+  if (limit) { b[0] = Math.max(b[0], limit[0]); b[1] = Math.max(b[1], limit[1]); b[2] = Math.min(b[2], limit[2]); b[3] = Math.min(b[3], limit[3]); }
+  return b;
 }
 
 /** Share of airborne time in violation up to time t, in percent (equals summary.I_percent at t = T). */

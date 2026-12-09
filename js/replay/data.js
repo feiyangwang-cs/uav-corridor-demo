@@ -1,28 +1,67 @@
-// Data loading and decoding for the replay. Run files follow the schema "uav-corridor-demo/run/1" written by the
-// export script: per UAV, 1 Hz arrays from frame t0 (x, y in local metres; v in 0.1 m/s; viol/act = 0.1 s substeps
-// in (k-1, k] with a neighbour closer than 50 m / airborne), so sum(viol)/sum(act) is the experiment's I%.
+// Data loading and decoding for the replay. Run files follow the schema "uav-corridor-demo/run/2" written by the
+// export script: per UAV, 1 Hz series from frame t0; x, y (local metres, y up) and v (0.1 m/s) stored as first
+// differences; viol as sparse [[k, n], …] = 0.1 s substeps in (k−1, k] with a neighbour closer than 50 m; act as
+// sparse [[k, n], …] for the seconds that were not fully airborne (default 10). 100 · Σviol / Σact is the experiment's I%.
 
-const cache = new Map();
+const SCHEMAS = { "uav-corridor-demo/run/1": 1, "uav-corridor-demo/run/2": 2 };
+const ACT_FULL = 10, INT16 = 32767;
+const jsonCache = new Map(), runCache = new Map();
 
+function fetchJSON(url) {
+  return fetch(url).then((r) => {
+    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    return r.json();
+  });
+}
+
+/** Small files (index, network): the parsed JSON is cached. */
 export function loadJSON(url) {
-  if (!cache.has(url)) {
-    const p = fetch(url).then((r) => {
-      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-      return r.json();
-    }).catch((e) => { cache.delete(url); throw e; });
-    cache.set(url, p);
+  if (!jsonCache.has(url)) jsonCache.set(url, fetchJSON(url).catch((e) => { jsonCache.delete(url); throw e; }));
+  return jsonCache.get(url);
+}
+
+/** Run files: only the decoded run is kept, never the raw JSON. */
+export function loadRun(url) {
+  if (!runCache.has(url)) runCache.set(url, fetchJSON(url).then(decodeRun).catch((e) => { runCache.delete(url); throw e; }));
+  return runCache.get(url);
+}
+
+function undelta(d) {
+  const o = new Int16Array(d.length);
+  let s = 0;
+  for (let i = 0; i < d.length; i++) {
+    s += d[i];
+    if (s > INT16 || s < -INT16) throw new Error("series value outside the int16 range");
+    o[i] = s;
   }
-  return cache.get(url);
+  return o;
+}
+function checked(a) {
+  for (const q of a) if (q > INT16 || q < -INT16) throw new Error("series value outside the int16 range");
+  return Int16Array.from(a);
+}
+function dense(sparse, n, fill) {
+  const o = new Uint8Array(n).fill(fill);
+  for (const [k, v] of sparse) {
+    if (k < 0 || k >= n || v < 0 || v > ACT_FULL) throw new Error("sparse counter out of range");
+    o[k] = v;
+  }
+  return o;
 }
 
 export function decodeRun(raw) {
+  const version = SCHEMAS[raw.schema];
+  if (!version) throw new Error(`unknown run schema ${raw.schema}`);
   const T = raw.T;
-  const uav = raw.uav.map((u) => ({
-    ...u,
-    n: u.x.length,
-    x: Int16Array.from(u.x), y: Int16Array.from(u.y), v: Int16Array.from(u.v),
-    viol: Uint8Array.from(u.viol), act: Uint8Array.from(u.act),
-  }));
+  const uav = raw.uav.map((u) => {
+    const n = u.x.length;
+    if (u.y.length !== n || u.v.length !== n) throw new Error(`flight ${u.id}: series lengths differ`);
+    if (u.t0 != null && u.t0 + n - 1 > T) throw new Error(`flight ${u.id}: frames beyond T`);
+    const series = version === 2
+      ? { x: undelta(u.x), y: undelta(u.y), v: undelta(u.v), viol: dense(u.viol, n, 0), act: dense(u.act, n, ACT_FULL) }
+      : { x: checked(u.x), y: checked(u.y), v: checked(u.v), viol: Uint8Array.from(u.viol), act: Uint8Array.from(u.act) };
+    return { ...u, n, ...series };
+  });
   const violK = new Float64Array(T + 2), actK = new Float64Array(T + 2);
   let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
   for (const u of uav) {

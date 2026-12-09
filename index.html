@@ -11,6 +11,8 @@
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
@@ -26,14 +28,14 @@
   <div class="eyebrow">Simulation study · Cornell University · 2026 · paper in preparation</div>
   <h1>Who gets to use the corridor?</h1>
   <p class="lead">Several drone operators share one network of air corridors over a city. What must they share, and at which layer, to keep 50&nbsp;m separation without losing throughput? Below: one real experiment scene, with and without shared take-off plans.</p>
-  <div class="replay" id="replay-widget" tabindex="0" aria-label="Interactive replay of two simulated traffic scenes" data-network="data/network.json" data-index="data/runs/index.json">
+  <div class="replay" id="replay-widget" role="region" tabindex="0" aria-label="Interactive replay of two simulated traffic scenes" data-network="data/network.json" data-index="data/runs/index.json">
     <noscript><p>The replay needs JavaScript. The underlying numbers are in <a href="data/runs/index.json">data/runs/index.json</a>.</p></noscript>
   </div>
   <!-- Aggregate numbers: data/results/r5_gates.json loads.high.j1.reference.arms (rule-based) and loads.high.j1.arms (policy). -->
   <p class="small muted replay-note">150 flights from 15 entries at high load, three operators, nine aircraft types; left, every flight released as planned; right, the same flights after pre-departure deconfliction with the experiment's own ground holds. Counters are the simulator's 0.1&nbsp;s separation check. Scenes 37004 and 37015 were picked because the effect is easy to see; 37046 sits at the 90-scene average (rule-based controller 0.547% &rarr; 0.218%, learned policy 0.673% &rarr; 0.520% over the learned-policy study's 90 high-load scenes). Learned-policy replays were re-flown on a CPU and differ slightly from the GPU runs; both values are shown.</p>
   <!-- Numbers: data/results/r4_gates.json loads.high.j1.arms.{asap,full}.I = 0.326 -> 0.100 (-69%), held_tasks 475 of 13,500 (3.5%), hold_seconds 7206 (15.2 s per held flight), D 0.1396 -> 0.1400;
        data/results/r5_gates.json loads.med.j1.arms.{asap,full}.I = 0.234 -> 0.166 (-29%); 90 scenes x 5 seeds. -->
-  <div class="tiles" aria-label="Headline results">
+  <div class="tiles" role="group" aria-label="Headline results">
     <div class="tile"><div class="value">&minus;69%</div><div class="label">Separation-violation time with shared take-off plans</div><div class="sub">rule-based flight controller, high load</div></div>
     <div class="tile"><div class="value">3.5%</div><div class="label">of flights held on the ground before take-off, 15&nbsp;s each on average</div><div class="sub">in-flight delay unchanged</div></div>
     <div class="tile"><div class="value">&minus;29%</div><div class="label">Violation time with the learned flight policy</div><div class="sub">medium load, 5 training seeds</div></div>
@@ -139,7 +141,7 @@
     <div class="kicker">Stack, credits and licences</div>
     <p>Python, PyTorch, NumPy; multi-agent PPO with a graph-network actor; GeoPandas, Shapely and OSMnx for the network build; Leaflet for the map. This page is plain HTML, CSS and JavaScript with replay data exported from the simulator.</p>
     <p>Flight-layer method and reference code: J. J. Aloor and H. Balakrishnan, <i>Decentralized Coordination of Autonomous Traffic Through Advanced Air Mobility Corridors</i>, AIAA SciTech Forum 2026; J. J. Aloor, A. Govada and H. Balakrishnan, <i>Decentralized Autonomous Traffic Management through Corridor Networks</i>, ATRDS 2026. Their code (GPL-3.0) served as the reference implementation and training framework; no part of it is included in this site.</p>
-    <p>Corridor geometry contains information from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; OpenStreetMap contributors, made available under the Open Database License. Map tiles &copy; Esri and the U.S. Geological Survey. Map rendering by <a href="https://leafletjs.com/">Leaflet</a> (BSD-2-Clause). Text, figures and simulation outputs: CC&nbsp;BY&nbsp;4.0; page code: MIT; see <a href="ATTRIBUTION.md">ATTRIBUTION.md</a>.</p>
+    <p>Corridor geometry contains information from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; OpenStreetMap contributors, made available under the Open Database License. Map tiles &copy; Esri and the U.S. Geological Survey. Map rendering by <a href="https://leafletjs.com/">Leaflet</a> (BSD-2-Clause). Text, figures and simulation outputs: CC&nbsp;BY&nbsp;4.0; page code: MIT; full credits on the <a href="attribution.html">attribution page</a>.</p>
   </div>
 </div></section>
 

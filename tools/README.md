@@ -2,8 +2,10 @@
 
 - `make_charts.py` — regenerates `assets/charts/*.svg` and the `*.table.html` twins from `data/results/*.json`.
   Standard library only: `python3 tools/make_charts.py`.
-- `check_links.py` — checks that every local `href`/`src` in the HTML files exists and that the JSON data parses:
-  `python3 tools/check_links.py`.
+- `check_links.py` — checks that every local `href`/`src` in the HTML files exists (exact case) and that the JSON
+  data parses: `python3 tools/check_links.py`.
+- `make_attribution.py` — renders `ATTRIBUTION.md` as `attribution.html` (GitHub Pages serves Markdown as a download).
+  Run it after editing the Markdown file.
 
 ## Regenerating the replay data
 
@@ -13,6 +15,9 @@ experiments, with the stored ground holds and take-off jitter, and records once 
 simulator's 0.1 s counters of airborne and separation-violation substeps per flight, plus every pair of aircraft that
 came within 50 m. The final value of `100 × Σ violation substeps / Σ airborne substeps` is the experiment's metric.
 
-Run file schema: `uav-corridor-demo/run/1`. Per flight, arrays start at frame `t0` (seconds); `x`, `y` are local
-metres (y up), `v` is in 0.1 m/s, `viol`/`act` count substeps in the second ending at that frame. `pairs` lists
-`[t, i, j]` for pairs closer than 50 m during the second ending at `t`.
+Run file schema: `uav-corridor-demo/run/2`. Per flight, the series start at frame `t0` (seconds). `x`, `y` (local
+metres, y up) and `v` (0.1 m/s) are stored as first differences, the first element absolute. `viol` is a sparse list
+`[[k, n], …]` of the substeps in the second ending at frame `k` with a neighbour closer than 50 m (default 0); `act`
+is a sparse list of the seconds that were not fully airborne (default 10). `pairs` lists `[t, i, j]` for pairs
+closer than 50 m during the second ending at `t`. `data/runs/index.json` (schema `uav-corridor-demo/index/2`) lists
+the runs with their labels and headline values; the page reads scenes and controllers from it.

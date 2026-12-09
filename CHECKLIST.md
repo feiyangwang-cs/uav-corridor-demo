@@ -4,7 +4,8 @@
       people are credited on the page (`#about`). The paper is in preparation; only headline numbers are shown.
 - [ ] `git ls-files` contains no `.pt`, `.npz`, `.pdf`, `.tar.gz` and no path containing `onpolicy`, `multiagent`,
       `mit/`, `uav-safe-merge` or `experiments/`.
-- [ ] `grep -rniE "/Users/|benzene" --exclude-dir=.git .` is empty; the contact e-mail appears only in `#about`.
+- [ ] A search for local paths (`/Users/`, the local user name) over the repository finds nothing; the contact
+      e-mail appears only in `#about`.
 - [ ] Every number on the page can be traced to `data/results/*.json` or `data/runs/index.json`
       (sources are noted in HTML comments next to each number).
 - [ ] Credits are complete: `grep -c` for OpenStreetMap, ODbL, Esri, USGS, Leaflet and Aloor in `index.html` and
@@ -14,7 +15,10 @@
 - [ ] `og:image` in `index.html` points at the final absolute URL
       (`https://<user>.github.io/uav-corridor-demo/assets/og.png`); the social preview is also uploaded under
       *Settings → General → Social preview*.
-- [ ] `python3 tools/check_links.py` reports no missing local files.
+- [ ] `python3 tools/check_links.py` reports no missing local files; `attribution.html` is up to date with
+      `ATTRIBUTION.md` (`python3 tools/make_attribution.py` changes nothing).
+- [ ] `data/runs/index.json` and the run files carry no internal file names or paths (the exporter writes
+      plain-language provenance only).
 - [ ] After enabling Pages (*Settings → Pages → Deploy from a branch → main / root*), open the site in a private window
       and on a phone over mobile data; check that `curl -sI -H 'Accept-Encoding: gzip' <site>/data/runs/index.json`
       shows `content-encoding: gzip`.

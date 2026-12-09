@@ -1,8 +1,8 @@
 // Simulation clock shared by both panes: t in simulated seconds, speed in simulated seconds per wall second.
 
 export class Clock {
-  constructor(T = 1) {
-    this.T = T; this.t = 0; this.speed = 5; this.playing = false; this.ended = false;
+  constructor(T = 1, speed = 5) {
+    this.T = T; this.t = 0; this.speed = speed; this.playing = false; this.ended = false;
     this._subs = new Set();
   }
   on(fn) { this._subs.add(fn); return () => this._subs.delete(fn); }

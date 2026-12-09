@@ -23,3 +23,11 @@ if (embed && window.matchMedia("(min-width: 861px)").matches) {
     io.observe(embed);
   } else insert();
 }
+
+// Print: open the number tables (closed <details> do not print) and close them again afterwards.
+window.addEventListener("beforeprint", () => {
+  for (const d of document.querySelectorAll("details:not([open])")) { d.open = true; d.dataset.printOpened = "1"; }
+});
+window.addEventListener("afterprint", () => {
+  for (const d of document.querySelectorAll("details[data-print-opened]")) { d.open = false; delete d.dataset.printOpened; }
+});

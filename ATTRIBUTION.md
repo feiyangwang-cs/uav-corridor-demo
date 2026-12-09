@@ -16,8 +16,8 @@ it, is likewise not included; it is available on request.
 - Corridor geometry (`data/network.json`, the data embedded in `map.html`, and the renderings in `assets/figures/`)
   contains information from **OpenStreetMap**, © OpenStreetMap contributors, made available under the
   **Open Database License** (ODbL). <https://www.openstreetmap.org/copyright>
-- Map tiles shown in `map.html` are served by **Esri** (World Light Gray / World Imagery) and the
-  **U.S. Geological Survey** (The National Map); their attribution is displayed on the map.
+- Map tiles shown in `map.html` are served by **Esri** (World Light Gray and World Dark Gray canvas basemaps) and
+  the **U.S. Geological Survey** (The National Map topographic basemap); their attribution is displayed on the map.
 - Replay data (`data/runs/`) and result tables (`data/results/`) are outputs of the simulation study described on the
   page.
 

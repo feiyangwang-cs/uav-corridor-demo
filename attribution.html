@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attribution · UAV corridor access control</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<main class="wrap prose">
+<p class="nav"><a class="brand" href="./">&larr; Back to the demo</a></p>
+<!-- Generated from ATTRIBUTION.md by tools/make_attribution.py; edit the Markdown file, not this page. -->
+<h1>Attribution</h1>
+<h2>Research this work builds on</h2>
+<ul><li>J. J. Aloor and H. Balakrishnan, <i>Decentralized Coordination of Autonomous Traffic Through Advanced Air Mobility Corridors</i>, AIAA SciTech Forum, 2026.</li><li>J. J. Aloor, A. Govada and H. Balakrishnan, <i>Decentralized Autonomous Traffic Management through Corridor Networks</i>, ATRDS, 2026.</li></ul>
+<p>Their published code (GPL-3.0) served as the reference implementation and training framework of the flight layer of this study. <b>No part of that code is included in this repository.</b> The experiment code of this study, which builds on it, is likewise not included; it is available on request.</p>
+<h2>Data</h2>
+<ul><li>Corridor geometry (<code>data/network.json</code>, the data embedded in <code>map.html</code>, and the renderings in <code>assets/figures/</code>) contains information from <b>OpenStreetMap</b>, © OpenStreetMap contributors, made available under the <b>Open Database License</b> (ODbL). <a href="https://www.openstreetmap.org/copyright">https://www.openstreetmap.org/copyright</a></li><li>Map tiles shown in <code>map.html</code> are served by <b>Esri</b> (World Light Gray and World Dark Gray canvas basemaps) and the <b>U.S. Geological Survey</b> (The National Map topographic basemap); their attribution is displayed on the map.</li><li>Replay data (<code>data/runs/</code>) and result tables (<code>data/results/</code>) are outputs of the simulation study described on the page.</li></ul>
+<h2>Software</h2>
+<ul><li><b>Leaflet</b> 1.9.4, © Volodymyr Agafonkin and contributors, BSD-2-Clause (<code>vendor/leaflet/LICENSE</code>).</li><li>The corridor network was built with OSMnx, GeoPandas and Shapely; the simulator and policies use PyTorch and NumPy. None of these are redistributed here.</li></ul>
+</main>
+</body>
+</html>

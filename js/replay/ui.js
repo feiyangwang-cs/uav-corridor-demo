@@ -22,15 +22,21 @@ export function svg(tag, attrs = {}, children = []) {
   return n;
 }
 
-export function segmented(cls, options, value, onChange) {
-  const box = el("div", { class: `rp-seg ${cls}`, role: "group" });
-  for (const [v, label, short] of options) {
-    const kids = short ? [el("span", { class: "long", text: label }), el("span", { class: "short", text: short })] : [];
-    box.append(el("button", { type: "button", "data-v": v, "aria-pressed": String(v === value), ...(short ? {} : { text: label }),
-      onclick: () => { box.set(v); onChange(v); } }, kids));
+/** A named group of toggle buttons; options are [value, label, shortLabel?]. Returns { el, set }. */
+export function segmented(cls, options, value, onChange, label) {
+  const box = el("div", { class: `rp-seg ${cls}`, role: "group", "aria-label": label });
+  const set = (v) => {
+    for (const b of box.children) {
+      const on = String(b.dataset.v === v);
+      if (b.getAttribute("aria-pressed") !== on) b.setAttribute("aria-pressed", on);
+    }
+  };
+  for (const [v, text, short] of options) {
+    const kids = short ? [el("span", { class: "long", text }), el("span", { class: "short", text: short })] : [];
+    box.append(el("button", { type: "button", "data-v": v, "aria-pressed": String(v === value), ...(short ? {} : { text }),
+      onclick: () => { set(v); onChange(v); } }, kids));
   }
-  box.set = (v) => { for (const b of box.children) b.setAttribute("aria-pressed", String(b.dataset.v === v)); };
-  return box;
+  return { el: box, set };
 }
 
 function iconFullscreen() {
@@ -45,7 +51,7 @@ export function zoomOverlay(h) {
     el("button", { type: "button", text: "−", "aria-label": "Zoom out", onclick: h.onOut }),
     el("button", { type: "button", text: "Fit", "aria-label": "Fit the view", onclick: h.onFit }),
   ]);
-  if (document.fullscreenEnabled) box.append(el("button", { type: "button", "aria-label": "Full screen", onclick: h.onFull }, [iconFullscreen()]));
+  if (h.fullscreenOk) box.append(el("button", { type: "button", "aria-label": "Full screen", onclick: h.onFull }, [iconFullscreen()]));
   return box;
 }
 
@@ -118,9 +124,10 @@ function circle(r, attrs) {
 export function legend(theme) {
   const item = (icon, text) => el("span", { class: "rp-legend-item" }, [icon, document.createTextNode(text)]);
   const group = (...items) => el("span", { class: "rp-legend-group" }, items);
-  return el("div", { class: "rp-legend", "aria-label": "Legend" }, [
-    group(item(tri(12, theme.ops[0], theme.surface), "Operator A"), item(tri(12, theme.ops[1], theme.surface), "Operator B"), item(tri(12, theme.ops[2], theme.surface), "Operator C")),
-    group(item(el("span", { class: "rp-legend-sizes" }, [tri(2 * GLYPH[0], theme.ink2, theme.surface), tri(2 * GLYPH[1], theme.ink2, theme.surface), tri(2 * GLYPH[2], theme.ink2, theme.surface)]), "class S / M / L")),
+  const gs = theme.glyphStroke;
+  return el("div", { class: "rp-legend", role: "group", "aria-label": "Legend" }, [
+    group(item(tri(12, theme.ops[0], gs), "Operator A"), item(tri(12, theme.ops[1], gs), "Operator B"), item(tri(12, theme.ops[2], gs), "Operator C")),
+    group(item(el("span", { class: "rp-legend-sizes" }, [tri(2 * GLYPH[0], theme.ink2, gs), tri(2 * GLYPH[1], theme.ink2, gs), tri(2 * GLYPH[2], theme.ink2, gs)]), "class S / M / L")),
     group(item(circle(6, { fill: theme.violation, "fill-opacity": 0.18, stroke: theme.violation, "stroke-width": 2 }), "closer than 50 m to another aircraft")),
     group(item(circle(4.5, { fill: "none", stroke: theme.queue, "stroke-width": 1.5 }), "waiting at the entry"),
       item(circle(4.5, { fill: theme.ink2, "fill-opacity": 0.5, stroke: "none" }), "held by the plan"),

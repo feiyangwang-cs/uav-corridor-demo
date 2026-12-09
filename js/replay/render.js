@@ -13,6 +13,7 @@ export function readTheme(el) {
     tube: v("--tube", "#cfd8e2"), tubeEdge: v("--tube-edge", "#8ea2b9"), context: v("--context", "#eef0f3"),
     ops: [v("--op-a", "#257de0"), v("--op-b", "#f2a600"), v("--op-c", "#00b894")],
     violation: v("--violation", "#dc3c3d"), queue: v("--queue", "#666"),
+    glyphStroke: v("--glyph-stroke", "rgba(25, 25, 25, 0.75)"),      // aircraft outline: dark on light surfaces, surface-coloured on dark
     font: getComputedStyle(document.body).fontFamily,
   };
 }
@@ -212,7 +213,7 @@ export function drawDynamic(ctx, run, net, t, cam, theme, opts = {}) {
     }
     triangle(ctx, q[0], q[1], p[2], GLYPH[u.cls]);
     ctx.fillStyle = theme.ops[u.op]; ctx.fill();
-    ctx.strokeStyle = theme.surface; ctx.lineWidth = 1.25; ctx.stroke();
+    ctx.strokeStyle = theme.glyphStroke; ctx.lineWidth = 1.25; ctx.stroke();
     if (opts.hover === u.id) {
       ctx.strokeStyle = theme.ink; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(q[0], q[1], GLYPH[u.cls] + 4, 0, TAU); ctx.stroke();
@@ -243,7 +244,7 @@ export function drawDynamic(ctx, run, net, t, cam, theme, opts = {}) {
     }
   }
   if (byEntry.size) {
-    const entry = new Map(net.entries.map((e) => [e.id, e]));
+    const entry = entriesById(net);
     ctx.lineWidth = 1.5;
     for (const [id, list] of byEntry) {
       const e = entry.get(id); if (!e) continue;
@@ -259,6 +260,12 @@ export function drawDynamic(ctx, run, net, t, cam, theme, opts = {}) {
     }
   }
   return { airborne, pairsNow: pairs.length, pairsInView };
+}
+
+const entryIndex = new WeakMap();
+function entriesById(net) {
+  if (!entryIndex.has(net)) entryIndex.set(net, new Map(net.entries.map((e) => [e.id, e])));
+  return entryIndex.get(net);
 }
 
 /** Index of the airborne UAV nearest to screen point (sx, sy) within radius px, or -1. */

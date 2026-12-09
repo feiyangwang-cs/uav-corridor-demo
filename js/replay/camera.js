@@ -7,7 +7,7 @@ export class Camera {
     this.w = 1; this.h = 1;
     this.scale = 0.05;          // px per metre
     this.cx = 0; this.cy = 0;   // world centre
-    this.fitScale = 0.01;
+    this.fitScale = 0.01;       // scale of the last fit(); the zoom-out limit follows it
     this.maxScale = 2;
     this.version = 0;           // bumps on every change; the static layer caches on it
   }
@@ -15,7 +15,7 @@ export class Camera {
     if (w === this.w && h === this.h) return;
     const ratio = this.w > 1 ? w / this.w : 1;
     this.w = w; this.h = h;
-    if (this.w > 1) this.scale *= ratio;
+    if (this.w > 1) { this.scale *= ratio; this.fitScale *= ratio; }
     this.version++;
   }
   fit(bbox, pad = 0.05) {

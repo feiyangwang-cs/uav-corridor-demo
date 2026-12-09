@@ -33,4 +33,5 @@ then open <http://localhost:8000/>. A web server is needed because the page uses
 ## Licences
 
 Page code: MIT (`LICENSE`). Text, figures and simulation outputs: CC BY 4.0 (`LICENSE-CONTENT.md`).
-Corridor geometry is derived from OpenStreetMap data (ODbL). Third-party credits: `ATTRIBUTION.md`.
+Corridor geometry is derived from OpenStreetMap data (ODbL). Third-party credits: `ATTRIBUTION.md`, rendered as
+`attribution.html`.

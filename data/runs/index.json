@@ -1,0 +1,277 @@
+{
+ "schema": "uav-corridor-demo/index/1",
+ "runs": [
+  {
+   "id": "high_37004_E3-3001_asap",
+   "file": "runs/high_37004_E3-3001_asap.json",
+   "scene": 37004,
+   "load": "high",
+   "arm": "asap",
+   "flyer": "E3-3001",
+   "flyer_label": "Learned flight policy (graph network, PPO; training seed 3001)",
+   "arm_label": "No coordination: every flight released as planned",
+   "I_percent": 1.4282310430898277,
+   "D_bar": 0.150075224298112,
+   "N_col": 1.0,
+   "held": 0,
+   "T": 484,
+   "bytes": 877648,
+   "stored_I_percent": 1.5103579636319873
+  },
+  {
+   "id": "high_37004_E3-3001_full",
+   "file": "runs/high_37004_E3-3001_full.json",
+   "scene": 37004,
+   "load": "high",
+   "arm": "full",
+   "flyer": "E3-3001",
+   "flyer_label": "Learned flight policy (graph network, PPO; training seed 3001)",
+   "arm_label": "Shared plans + pre-departure deconfliction (all operators' plans)",
+   "I_percent": 0.5472958313600977,
+   "D_bar": 0.14665872237037433,
+   "N_col": 1.0,
+   "held": 14,
+   "T": 493,
+   "bytes": 866731,
+   "stored_I_percent": 0.518906183164533
+  },
+  {
+   "id": "high_37004_idm_asap",
+   "file": "runs/high_37004_idm_asap.json",
+   "scene": 37004,
+   "load": "high",
+   "arm": "asap",
+   "flyer": "idm",
+   "flyer_label": "Rule-based controller (IDM car-following demonstrator)",
+   "arm_label": "No coordination: every flight released as planned",
+   "I_percent": 1.8525336559240602,
+   "D_bar": 0.16316408603280716,
+   "N_col": 0.0,
+   "held": 0,
+   "T": 490,
+   "bytes": 889992,
+   "stored_I_percent": 1.8525336559240602
+  },
+  {
+   "id": "high_37004_idm_full",
+   "file": "runs/high_37004_idm_full.json",
+   "scene": 37004,
+   "load": "high",
+   "arm": "full",
+   "flyer": "idm",
+   "flyer_label": "Rule-based controller (IDM car-following demonstrator)",
+   "arm_label": "Shared plans + pre-departure deconfliction (all operators' plans)",
+   "I_percent": 0.025332904863214042,
+   "D_bar": 0.14048274750065123,
+   "N_col": 0.0,
+   "held": 14,
+   "T": 494,
+   "bytes": 860391,
+   "stored_I_percent": 0.025332904863214042
+  },
+  {
+   "id": "high_37015_E3-3001_asap",
+   "file": "runs/high_37015_E3-3001_asap.json",
+   "scene": 37015,
+   "load": "high",
+   "arm": "asap",
+   "flyer": "E3-3001",
+   "flyer_label": "Learned flight policy (graph network, PPO; training seed 3001)",
+   "arm_label": "No coordination: every flight released as planned",
+   "I_percent": 2.079925646281509,
+   "D_bar": 0.16673360934878498,
+   "N_col": 6.0,
+   "held": 0,
+   "T": 506,
+   "bytes": 884863,
+   "stored_I_percent": 2.175029182274675
+  },
+  {
+   "id": "high_37015_E3-3001_full",
+   "file": "runs/high_37015_E3-3001_full.json",
+   "scene": 37015,
+   "load": "high",
+   "arm": "full",
+   "flyer": "E3-3001",
+   "flyer_label": "Learned flight policy (graph network, PPO; training seed 3001)",
+   "arm_label": "Shared plans + pre-departure deconfliction (all operators' plans)",
+   "I_percent": 0.7197602037617918,
+   "D_bar": 0.15870111290143962,
+   "N_col": 0.0,
+   "held": 9,
+   "T": 504,
+   "bytes": 870349,
+   "stored_I_percent": 0.7194762213108856
+  },
+  {
+   "id": "high_37015_idm_asap",
+   "file": "runs/high_37015_idm_asap.json",
+   "scene": 37015,
+   "load": "high",
+   "arm": "asap",
+   "flyer": "idm",
+   "flyer_label": "Rule-based controller (IDM car-following demonstrator)",
+   "arm_label": "No coordination: every flight released as planned",
+   "I_percent": 1.804011021170178,
+   "D_bar": 0.16001591945453136,
+   "N_col": 0.0,
+   "held": 0,
+   "T": 485,
+   "bytes": 877614,
+   "stored_I_percent": 1.804011021170178
+  },
+  {
+   "id": "high_37015_idm_full",
+   "file": "runs/high_37015_idm_full.json",
+   "scene": 37015,
+   "load": "high",
+   "arm": "full",
+   "flyer": "idm",
+   "flyer_label": "Rule-based controller (IDM car-following demonstrator)",
+   "arm_label": "Shared plans + pre-departure deconfliction (all operators' plans)",
+   "I_percent": 0.13692880874281066,
+   "D_bar": 0.14716253887759986,
+   "N_col": 0.0,
+   "held": 9,
+   "T": 493,
+   "bytes": 860529,
+   "stored_I_percent": 0.13692880874281066
+  },
+  {
+   "id": "high_37046_E3-3001_asap",
+   "file": "runs/high_37046_E3-3001_asap.json",
+   "scene": 37046,
+   "load": "high",
+   "arm": "asap",
+   "flyer": "E3-3001",
+   "flyer_label": "Learned flight policy (graph network, PPO; training seed 3001)",
+   "arm_label": "No coordination: every flight released as planned",
+   "I_percent": 0.5690959242273275,
+   "D_bar": 0.1411742388739694,
+   "N_col": 0.0,
+   "held": 0,
+   "T": 493,
+   "bytes": 858522,
+   "stored_I_percent": 0.5691763669302877
+  },
+  {
+   "id": "high_37046_E3-3001_full",
+   "file": "runs/high_37046_E3-3001_full.json",
+   "scene": 37046,
+   "load": "high",
+   "arm": "full",
+   "flyer": "E3-3001",
+   "flyer_label": "Learned flight policy (graph network, PPO; training seed 3001)",
+   "arm_label": "Shared plans + pre-departure deconfliction (all operators' plans)",
+   "I_percent": 0.35374264402713745,
+   "D_bar": 0.1503942808548678,
+   "N_col": 0.0,
+   "held": 12,
+   "T": 496,
+   "bytes": 862061,
+   "stored_I_percent": 0.3384475476615712
+  },
+  {
+   "id": "high_37046_idm_asap",
+   "file": "runs/high_37046_idm_asap.json",
+   "scene": 37046,
+   "load": "high",
+   "arm": "asap",
+   "flyer": "idm",
+   "flyer_label": "Rule-based controller (IDM car-following demonstrator)",
+   "arm_label": "No coordination: every flight released as planned",
+   "I_percent": 0.5473829064783462,
+   "D_bar": 0.1400811706919959,
+   "N_col": 0.0,
+   "held": 0,
+   "T": 487,
+   "bytes": 857601,
+   "stored_I_percent": 0.5473829064783462
+  },
+  {
+   "id": "high_37046_idm_full",
+   "file": "runs/high_37046_idm_full.json",
+   "scene": 37046,
+   "load": "high",
+   "arm": "full",
+   "flyer": "idm",
+   "flyer_label": "Rule-based controller (IDM car-following demonstrator)",
+   "arm_label": "Shared plans + pre-departure deconfliction (all operators' plans)",
+   "I_percent": 0.27970266442334196,
+   "D_bar": 0.1339322817525183,
+   "N_col": 0.0,
+   "held": 12,
+   "T": 483,
+   "bytes": 850534,
+   "stored_I_percent": 0.27970266442334196
+  }
+ ],
+ "aggregate": {
+  "source": "review/out/r5_p2/gates.json (90 confirm scenes, +-1 s take-off error)",
+  "loads": {
+   "med": {
+    "idm": {
+     "asap": 0.20603959008195624,
+     "full": 0.07266666931306187
+    },
+    "policy": {
+     "asap": 0.23402041825910805,
+     "full": 0.16620027601869639
+    },
+    "policy_seeds": {
+     "asap": [
+      0.2384672266244303,
+      0.2305638720540688,
+      0.2446336612028153,
+      0.28730484933633876,
+      0.169132482077887
+     ],
+     "full": [
+      0.19129409114610618,
+      0.1410821415426385,
+      0.1892505574389253,
+      0.19842864486045997,
+      0.1109459451053519
+     ]
+    },
+    "idm_held_tasks": 431,
+    "policy_held_tasks": 431,
+    "tasks": 13500
+   },
+   "high": {
+    "idm": {
+     "asap": 0.5473337541305868,
+     "full": 0.21809878774253805
+    },
+    "policy": {
+     "asap": 0.6731584957446735,
+     "full": 0.5202651957672642
+    },
+    "policy_seeds": {
+     "asap": [
+      0.6663734359775475,
+      0.5534994353960554,
+      0.7574899238045449,
+      0.8153879272612954,
+      0.5730417562839237
+     ],
+     "full": [
+      0.4729202463259187,
+      0.44618393680491497,
+      0.6569967468098433,
+      0.6741750581992417,
+      0.3510499906964021
+     ]
+    },
+    "idm_held_tasks": 789,
+    "policy_held_tasks": 789,
+    "tasks": 13500
+   }
+  }
+ },
+ "scenes": [
+  37004,
+  37015,
+  37046
+ ]
+}

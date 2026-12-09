@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who gets to use the corridor? Access control for multi-operator UAV air corridors</title>
+<meta name="description" content="A simulation study of access control for city air corridors shared by several drone operators: pre-departure deconfliction, quotas and learned flight policies on a 1,126-piece Boston corridor network, with an interactive replay of real experiment scenes.">
+<meta property="og:title" content="Who gets to use the corridor? Access control for multi-operator UAV air corridors">
+<meta property="og:description" content="Interactive demo and results of a pre-registered simulation study: what drone operators must share, and at which layer, to keep 50 m separation without losing throughput.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav" aria-label="Sections">
+    <a class="brand" href="#top">UAV corridor access control</a>
+    <a href="#problem">Problem</a><a href="#network">Network</a><a href="#replay">Replay</a><a href="#method">Method</a>
+    <a href="#results">Results</a><a href="#negative">What did not work</a><a href="#rigour">Rigour</a><a href="#about">About</a>
+  </nav>
+</div>
+
+<header class="hero wrap" id="top">
+  <div class="eyebrow">Simulation study · Cornell University · 2026 · paper in preparation</div>
+  <h1>Who gets to use the corridor?</h1>
+  <p class="lead">Access control for city air corridors shared by several drone operators: what the operators must share, and at which layer, to keep 50&nbsp;m separation without losing throughput.</p>
+  <p class="byline">Feiyang Wang · Master's student, Electrical and Computer Engineering, Cornell University</p>
+  <!-- Numbers: data/results/r4_gates.json loads.high.j1.arms.{asap,full}.I = 0.326 -> 0.100 (-69%), held_tasks 475 of 13,500 (3.5%), hold_seconds 7206 (15.2 s per held flight), D 0.1396 -> 0.1400;
+       data/results/r5_gates.json loads.med.j1.arms.{asap,full}.I = 0.234 -> 0.166 (-29%); 90 scenes x 5 seeds. -->
+  <div class="tiles" aria-label="Headline results">
+    <div class="tile"><div class="value">&minus;69%</div><div class="label">Separation-violation time with shared take-off plans</div><div class="sub">rule-based flight controller, high load</div></div>
+    <div class="tile"><div class="value">3.5%</div><div class="label">of flights held on the ground before take-off, 15&nbsp;s each on average</div><div class="sub">in-flight delay unchanged</div></div>
+    <div class="tile"><div class="value">&minus;29%</div><div class="label">Violation time with the learned flight policy</div><div class="sub">medium load, 5 training seeds</div></div>
+    <div class="tile"><div class="value">90&thinsp;&times;&thinsp;5</div><div class="label">Scenes &times; seeds per pre-registered comparison</div><div class="sub">paired scenes, bootstrap confidence intervals</div></div>
+  </div>
+  <div class="actions">
+    <a class="btn primary" href="#replay">Watch the replay</a>
+    <a class="btn" href="map.html">Explore the network map</a>
+    <a class="btn" href="#results">Results</a>
+  </div>
+</header>
+
+<section id="problem"><div class="wrap two">
+  <div>
+    <h2>The problem</h2>
+    <p>Delivery drones are expected to fly along pre-planned air corridors above the road network: one-lane roads in the sky, 120&nbsp;m up and 66&nbsp;m wide, with entries, merges, diverges and level crossings. Several logistics operators will share the same network. Safety asks that any two aircraft stay at least 50&nbsp;m apart; the business asks that orders arrive on time.</p>
+    <p>Capacity runs out at the merge points, so <em>who takes off, from where, and when</em> has to be managed. That is access control.</p>
+    <p>Aloor, Govada and Balakrishnan (MIT) showed that decentralised multi-agent reinforcement learning can fly aircraft through such corridors, for one operator and one aircraft type. This project keeps their flight layer and adds two realities: aircraft belong to different companies and differ in agility, and companies keep some information private. The question became: <strong>what is worth sharing, and at which layer should it be used</strong> &mdash; the flight controller, the operator's pre-departure planning, or the quota that rations the airspace?</p>
+  </div>
+  <div class="card">
+    <div class="kicker">Setting</div>
+    <ul class="plain small">
+      <li><b>Three operators</b> (A, B, C), each flying three aircraft classes (S, M, L): nine types, all cruising at 18&nbsp;m/s but differing in acceleration, braking and turn rate.</li>
+      <li><b>Public information</b>: positions, speeds and next waypoints of all aircraft (a Remote-ID-style broadcast).</li>
+      <li><b>Private information</b>: an aircraft's performance limits, the operator's take-off plans and orders.</li>
+      <li><b>Separation rule</b>: 50&nbsp;m horizontal; the metric is the share of airborne time an aircraft spends with a neighbour closer than that.</li>
+      <li><b>Load</b>: metered release from each entry; medium load is one release per 25&nbsp;s per entry, high load one per 12.5&nbsp;s.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section id="network"><div class="wrap">
+  <h2>A corridor network over Boston</h2>
+  <div class="two">
+    <div>
+      <p>The network is generated from OpenStreetMap roads: each road carries a one-way corridor offset 58&nbsp;m from the road axis, so a two-way road becomes two corridors 116&nbsp;m apart. Junction geometry is constructed so that the least agile aircraft can fly every piece: turn radius at least 350&nbsp;m (320&nbsp;m on the U-turn loops), at least 500&nbsp;m of straight approach before a merge, at most five legs per junction. Every constraint is checked automatically after each build. Airports and military areas are hard no-fly zones.</p>
+      <!-- Counts: maps/output_single_layer/freeze_card.md and report.md (map build of 2026-10-08, U-turn loops included). -->
+      <ul class="facts">
+        <li><b>1,126</b> corridor pieces</li><li><b>43</b> junctions</li>
+        <li><b>124</b> merges · <b>129</b> diverges</li><li><b>265</b> level crossings</li>
+        <li><b>32</b> ports, 18 of them vertiports</li><li><b>992</b> routes, median 17.95&nbsp;km</li>
+        <li><b>422&nbsp;km</b> of one-way corridor</li><li><b>66&nbsp;m</b> wide, <b>50&nbsp;m</b> separation</li>
+      </ul>
+      <p>The experiments use a sub-network of <b>19 routes under 6&nbsp;km</b>, from 15 entries to 16 exits through 30 merge points; its busiest corridor piece is fed by three entries. One scene releases 150 flights, ten per entry.</p>
+      <p><a href="map.html">Open the full interactive map&nbsp;&nearr;</a> &mdash; hover any corridor piece or conflict point, pick a route, highlight a merge class.</p>
+    </div>
+    <figure class="card">
+      <picture>
+        <source srcset="assets/figures/overview.webp" type="image/webp">
+        <img src="assets/figures/overview.png" alt="Map of the Boston corridor network: blue corridors along major roads, orange junction connectors, aqua ramps, yellow U-turn loops, merge, diverge and crossing points, ports and hatched no-fly zones" width="1600" height="1156" loading="lazy">
+      </picture>
+      <figcaption>The full network. Blue: corridors; orange: junction connectors; aqua: ramps; yellow: U-turn loops. Dots mark merges, diverges and crossings; hatched areas are no-fly zones.</figcaption>
+    </figure>
+  </div>
+  <iframe class="mapframe" src="map.html" title="Interactive map of the Boston corridor network" loading="lazy"></iframe>
+</div></section>
+
+<section id="replay"><div class="wrap">
+  <h2>Replay of a real experiment scene</h2>
+  <p>Each replay is one scene of the experiment: 150 flights from 15 entries at high load, three operators, nine aircraft types. <b>Left:</b> every flight is released as planned. <b>Right:</b> the same flights after eight rounds of pre-departure deconfliction with all operators' plans shared &mdash; exactly the ground holds the experiment used, plus the &plusmn;1&nbsp;s take-off error of the main analysis. The counters are recomputed from the simulator's own 0.1&nbsp;s separation check, so the final value is the experiment's metric for this scene.</p>
+  <div class="replay" id="replay-widget" tabindex="0" aria-label="Interactive replay of two simulated traffic scenes" data-network="data/network.json" data-index="data/runs/index.json">
+    <noscript><p>The replay needs JavaScript. The underlying numbers are in <a href="data/runs/index.json">data/runs/index.json</a>.</p></noscript>
+  </div>
+  <!-- Aggregate numbers: data/results/r5_gates.json loads.high.j1.reference.arms (rule-based) and loads.high.j1.arms (policy). -->
+  <p class="small muted" style="margin-top:12px">Scenes 37004 and 37015 were picked because the effect is easy to see; scene 37046 sits at the 90-scene average. Over the 90 high-load scenes of the learned-policy study, the rule-based controller goes from 0.547% to 0.218% of airborne time in violation, the learned policy (5 seeds) from 0.673% to 0.520%. The learned-policy replays were re-flown on a CPU and differ slightly from the experiment's GPU runs; both values are shown under the replay. Colours are operators, glyph size is aircraft class; a red ring marks an aircraft closer than 50&nbsp;m to another, hollow dots at an entry are flights waiting on the ground (dashed when held by the plan).</p>
+</div></section>
+
+<section id="method"><div class="wrap">
+  <h2>Method: three layers, three questions</h2>
+  <div class="cards">
+    <div class="card">
+      <div class="kicker">Flight layer</div>
+      <h3>How each aircraft flies</h3>
+      <p>Decisions once per second from 25 discrete actions (five turn rates &times; five accelerations), physics at 0.1&nbsp;s. Two controllers: a <b>rule-based</b> one (route following by pure pursuit, car-following with a 50&nbsp;m gap plus 2&nbsp;s headway, curve-aware speed limits) and a <b>learned</b> one, a graph neural network over nearby aircraft trained with PPO.</p>
+      <p class="small muted">Training the policy from scratch on the city network failed: zero arrivals after 4.5&nbsp;million steps. It works when warm-started by imitating the rule-based controller and keeping an imitation loss throughout training &mdash; which also keeps it close to that controller.</p>
+    </div>
+    <div class="card">
+      <div class="kicker">Operator layer</div>
+      <h3>Pre-departure joint deconfliction</h3>
+      <p>Before the day starts, each operator flies the planned traffic in a sandbox simulation. For every pair that comes within 50&nbsp;m, the later take-off is held 6&nbsp;s longer; eight rounds. What the sandbox knows about the <em>other</em> operators is the experimental variable: all plans, own plans only, plans with timing off by up to 12.5&nbsp;s, or plans with the other operators' aircraft types replaced by their company average.</p>
+      <p class="small muted">Release rule at each entry: first in, first out; at least 10&nbsp;s between admissions; take off when the pad is clear. Real flights add a &plusmn;1&nbsp;s take-off error the planner never sees.</p>
+    </div>
+    <div class="card">
+      <div class="kicker">Resource layer</div>
+      <h3>Quotas and a company dispatcher</h3>
+      <p>Each company receives a fixed airspace budget per period: 80% of the free-flow flight minutes its orders would need, consumed on entry and never refunded. Its dispatcher decides which orders to defer when the budget is short (most expensive first) and when each flight takes off (using the deconfliction above).</p>
+      <p class="small muted">Ablations remove, one at a time, the other operators' plans, the deconfliction, and the cost-based order selection.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="results"><div class="wrap">
+  <h2>Results</h2>
+  <p>All comparisons are paired over the same scenes; whiskers are 95% bootstrap confidence intervals; the pre-registered success threshold was a change of at least 25% of the baseline. The metric throughout is the share of airborne time an aircraft spends closer than 50&nbsp;m to another aircraft. The rule-based study (first and last chart) and the learned-policy study (second and third) were pre-registered and run separately on different draws of 90 scenes, so their no-coordination baselines differ (0.33% and 0.55% at high load); compare within a chart, not across charts.</p>
+  <div class="charts">
+    <figure class="chart card" data-chart="rule_controller_arms">
+      <div class="chart-slot"><noscript><img src="assets/charts/rule_controller_arms.svg" alt="Bar chart of violation time by information arm"></noscript></div>
+      <p class="takeaway"><b>Shared take-off plans cut violation time by 69%</b> at high load with the rule-based controller, holding 3.5% of flights on the ground for 15&nbsp;s on average; in-flight delay did not change. Without the other operators' plans there is no gain at all; coarse plans keep two thirds of it; not knowing the other operators' aircraft types keeps under half.</p>
+      <details><summary>Numbers behind this chart</summary><div class="table-slot"></div></details>
+    </figure>
+    <figure class="chart card" data-chart="learned_policy_vs_rule">
+      <div class="chart-slot"><noscript><img src="assets/charts/learned_policy_vs_rule.svg" alt="Dumbbell chart comparing rule-based controller and learned policy"></noscript></div>
+      <p class="takeaway"><b>With the learned flight policy the gain is about half</b> of the rule-based controller's (&minus;29% at medium load, &minus;23% at high load). The sandbox predicts the policy's conflicts imperfectly: only 44% (medium) and 41% (high) of the predicted pairs really conflict, and the &plusmn;1&nbsp;s take-off error removes part of the effect. Near-misses (closer than 5&nbsp;m) roughly halve. The pre-registered threshold is met at medium load only.</p>
+      <details><summary>Numbers behind this chart</summary><div class="table-slot"></div></details>
+    </figure>
+    <figure class="chart card" data-chart="permutation_controls">
+      <div class="chart-slot"><noscript><img src="assets/charts/permutation_controls.svg" alt="Bar chart of permutation controls"></noscript></div>
+      <p class="takeaway"><b>The value is in knowing which flights to hold, not how many.</b> Moving the very same holds to other flights of the same entry (or operator) brings violation time back to the no-coordination level. A hindsight oracle that holds the flights which really conflicted shows the remaining headroom.</p>
+      <details><summary>Numbers behind this chart</summary><div class="table-slot"></div></details>
+    </figure>
+    <figure class="chart card" data-chart="rounds">
+      <div class="chart-slot"><noscript><img src="assets/charts/rounds.svg" alt="Line and column chart of the deconfliction rounds"></noscript></div>
+      <p class="takeaway"><b>Eight rounds of 6-second holds</b> take the sandbox from 0.35% to 0.03% while holding 475 of 13,500 flights. Most of the work is done in the first three rounds.</p>
+      <details><summary>Numbers behind this chart</summary><div class="table-slot"></div></details>
+    </figure>
+  </div>
+  <h3 style="margin-top:28px">Other findings</h3>
+  <!-- Heterogeneous fleets: report section 3 (6.2 -> 8.5% medium, 8.8 -> 12.8% high). Quota: data/results/r7_results.json loads.*.arms tok_own vs tok_full (0.248 -> 0.182 medium, 0.703 -> 0.487 high; on-time S 83.1 / 82.6 both), tok_full vs tok_full_fifo (S 83.1 vs 79.3, I 0.182 vs 0.118 med), tok_full vs full (I +0.016 med CI 0.001..0.031, -0.033 high CI -0.117..0.032; unflown 25.1%). Public board: pub_slot vs own (0.204 vs 0.222 med, CI -0.046..0.009), pub_slot vs full (+0.038, CI 0.007..0.066). -->
+  <ul class="plain">
+    <li><b>Mixed fleets cost delay, not safety.</b> With nine aircraft types instead of one, mean delay rises from 6.2% to 8.5% of free-flow time at medium load and from 8.8% to 12.8% at high load, while violation time does not increase. Agile aircraft queue behind sluggish ones at corridor junctions: a moving bottleneck, not a coordination failure.</li>
+    <li><b>Under quotas, the dispatcher's useful part is seeing the other companies' plans.</b> With the same orders and budget, violation time falls from 0.248% to 0.182% at medium load and from 0.703% to 0.487% at high load, at equal on-time rates. Deferring the most expensive orders first delivers 3.8 percentage points more orders on time than first-come-first-served, but with more violations: a trade-off, not an improvement. The quota itself, which grounds a quarter of the orders, brought no clear reduction in violation time compared with flying everything.</li>
+    <li><b>Public observations are no substitute for shared plans.</b> A release rule built only on what is public (a board of entry slots, no plans) is indistinguishable from using one's own plans only (0.204% against 0.222% at medium load, confidence interval includes zero) and clearly worse than shared plans (0.166%).</li>
+  </ul>
+</div></section>
+
+<section id="negative"><div class="wrap">
+  <h2>What did not work</h2>
+  <!-- Report sections 2.4, 4, 6, 9 and 10. -->
+  <ul class="plain">
+    <li><b>Training the flight policy from scratch</b> on the city network: zero arrivals after 4.5&nbsp;million steps, in every ablation. Imitation warm-start fixed it at the price of a policy that stays close to the rule-based controller.</li>
+    <li><b>Letting aircraft see their neighbours' performance limits</b> at the flight layer: no improvement. Policies given the true parameters did slightly worse than policies given fake ones; the aircraft type is already inferable from how a neighbour moves.</li>
+    <li><b>A learned company dispatcher</b> for the quota layer: it failed, and the first quota calibration starved every arm (on-time rate 49.5% even without any control). The resource-layer results above come from the redesigned, rule-based dispatcher.</li>
+    <li><b>Half the deconfliction gain is lost with the learned policy</b>, because the planning sandbox flies a model that is not the real policy and because take-off timing has about a second of jitter.</li>
+    <li><b>The least agile aircraft type</b> is thrown out of a few sharp bends built from short straight pieces and cannot re-enter; 0.2% of flights, a known simulator and map limitation.</li>
+    <li><b>Multi-layer airspace</b> was part of the original proposal and was never tested.</li>
+  </ul>
+</div></section>
+
+<section id="rigour"><div class="wrap two">
+  <div>
+    <h2>How the experiments were run</h2>
+    <p>Every experiment was <b>pre-registered</b>: scenes, arms, metrics, thresholds and the rules for stopping or discarding a run were written down before it was started, and the registration is quoted next to each result. Comparisons are paired over 90 scenes (and 5 training seeds for learned policies) with bootstrap confidence intervals from 4,000 resamples. Each result file carries a fingerprint of the code that produced it and the device it ran on, and every headline number was <b>recomputed independently</b> from the raw files by a separate script that does not import the experiment code.</p>
+    <p>The simulator is a batched PyTorch implementation of the corridor environment (many scenes &times; 150 aircraft per call, float64, verified step by step against the reference implementation). Training and evaluation ran unattended on rented GPUs with automatic guards for runaway or failed runs; the whole study cost about &yen;550 (roughly US$75) of GPU time.</p>
+  </div>
+  <div class="card">
+    <div class="kicker">Stack</div>
+    <ul class="plain small">
+      <li>Python, PyTorch, NumPy; multi-agent PPO with a graph-network actor</li>
+      <li>GeoPandas, Shapely and OSMnx for the corridor-network build; Leaflet for the map</li>
+      <li>Pre-registered protocol, paired bootstrap, independent re-computation</li>
+      <li>This page: plain HTML, CSS and JavaScript, no framework; replay data exported from the simulator</li>
+    </ul>
+  </div>
+</div></section>
+
+<section id="about"><div class="wrap two">
+  <div>
+    <h2>About</h2>
+    <p>I am Feiyang Wang, a master's student in Electrical and Computer Engineering at Cornell University (graduating December 2026). In this project I built the corridor-network pipeline from OpenStreetMap data, the batched GPU simulator and the experiment pipeline, designed the pre-departure deconfliction and quota experiments, and did the analysis. The project is joint work with collaborators at Cornell; a paper is in preparation.</p>
+    <p>The experiment code builds on the GPL-3.0 code of Aloor, Govada and Balakrishnan and is not redistributed here; it is available on request. <!-- TODO: add contact e-mail, GitHub profile and CV link --></p>
+  </div>
+  <div class="card small">
+    <div class="kicker">Credits and licences</div>
+    <p>Flight-layer method and reference code: J. J. Aloor and H. Balakrishnan, <i>Decentralized Coordination of Autonomous Traffic Through Advanced Air Mobility Corridors</i>, AIAA SciTech Forum 2026; J. J. Aloor, A. Govada and H. Balakrishnan, <i>Decentralized Autonomous Traffic Management through Corridor Networks</i>, ATRDS 2026. Their code (GPL-3.0) served as the reference implementation and training framework; no part of it is included in this site.</p>
+    <p>Corridor geometry contains information from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; OpenStreetMap contributors, made available under the Open Database License. Map tiles &copy; Esri and the U.S. Geological Survey. Map rendering by <a href="https://leafletjs.com/">Leaflet</a> (BSD-2-Clause).</p>
+    <p>Text, figures and simulation outputs on this site: CC&nbsp;BY&nbsp;4.0. Page code: MIT. See <a href="ATTRIBUTION.md">ATTRIBUTION.md</a>.</p>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <p>&copy; 2026 Feiyang Wang. Text and figures CC BY 4.0; page code MIT; corridor geometry ODbL (OpenStreetMap contributors).</p>
+  <p>The replay data and result tables on this page are outputs of the simulation study described above; numbers are rounded where shown in text and given in full in the data files.</p>
+</div></footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

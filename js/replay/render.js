@@ -144,16 +144,16 @@ function placeLabel(ctx, text, p, dir, dist, fs, placed, force) {
   return true;
 }
 
-/** Path of an isosceles triangle centred at (x, y) pointing along world heading th (radians, y up). */
-export function triangle(ctx, x, y, th, h) {
+/** Add an isosceles triangle centred at (x, y), pointing along world heading th (radians, y up), to the current path. */
+export function trianglePath(ctx, x, y, th, h) {
   const c = Math.cos(th), s = -Math.sin(th);    // screen y is flipped
   const bx = -c * h * 0.9, by = -s * h * 0.9, nx = -s, ny = c;
-  ctx.beginPath();
   ctx.moveTo(x + c * h * 1.1, y + s * h * 1.1);
   ctx.lineTo(x + bx + nx * h * 0.7, y + by + ny * h * 0.7);
   ctx.lineTo(x + bx - nx * h * 0.7, y + by - ny * h * 0.7);
   ctx.closePath();
 }
+export function triangle(ctx, x, y, th, h) { ctx.beginPath(); trianglePath(ctx, x, y, th, h); }
 
 /** Draw the dynamic layer at time t. Returns counters for the pane. */
 export function drawDynamic(ctx, run, net, t, cam, theme, opts = {}) {
@@ -164,16 +164,18 @@ export function drawDynamic(ctx, run, net, t, cam, theme, opts = {}) {
   const trail = opts.trailSeconds || 0;
   if (trail > 0) {
     ctx.lineWidth = 1; ctx.globalAlpha = 0.35;
-    for (const u of uav) {
-      if (!isAirborne(u, t)) continue;
-      ctx.strokeStyle = theme.ops[u.op]; ctx.beginPath();
-      let first = true;
-      for (let s = Math.max(u.dep, t - trail); s <= t; s += 2) {
-        const p = posAt(u, s); if (!p) continue;
-        const q = cam.toScreen(p[0], p[1]);
-        if (first) { ctx.moveTo(q[0], q[1]); first = false; } else ctx.lineTo(q[0], q[1]);
+    for (let op = 0; op < theme.ops.length; op++) {          // one path per operator colour
+      ctx.strokeStyle = theme.ops[op]; ctx.beginPath();
+      for (const u of uav) {
+        if (u.op !== op || !isAirborne(u, t)) continue;
+        let first = true;
+        for (let s = Math.max(u.dep, t - trail); s <= t; s += 2) {
+          const p = posAt(u, s); if (!p) continue;
+          const q = cam.toScreen(p[0], p[1]);
+          if (first) { ctx.moveTo(q[0], q[1]); first = false; } else ctx.lineTo(q[0], q[1]);
+        }
+        const p = posAt(u, t); if (p) { const q = cam.toScreen(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
       }
-      const p = posAt(u, t); if (p) { const q = cam.toScreen(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -192,9 +194,11 @@ export function drawDynamic(ctx, run, net, t, cam, theme, opts = {}) {
     }
     ctx.stroke();
   }
-  // aircraft; rings are drawn in a second pass so that neighbours never cover them
+  // aircraft: positions once; halos one by one (each fades), glyphs batched per operator; rings in a later pass so
+  // that neighbours never cover them
   const ringR = Math.max(12, 25 * cam.scale);
-  const violating = [], offscreen = [];
+  const violating = [], offscreen = [], glyphs = [];
+  let hoverGlyph = null;
   ctx.lineJoin = "round";
   for (const u of uav) {
     const p = posAt(u, t);
@@ -211,13 +215,21 @@ export function drawDynamic(ctx, run, net, t, cam, theme, opts = {}) {
       ctx.beginPath(); ctx.arc(q[0], q[1], GLYPH[u.cls] + 5, 0, TAU); ctx.stroke();
       ctx.setLineDash([]); ctx.globalAlpha = 1;
     }
-    triangle(ctx, q[0], q[1], p[2], GLYPH[u.cls]);
-    ctx.fillStyle = theme.ops[u.op]; ctx.fill();
-    ctx.strokeStyle = theme.glyphStroke; ctx.lineWidth = 1.25; ctx.stroke();
-    if (opts.hover === u.id) {
-      ctx.strokeStyle = theme.ink; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(q[0], q[1], GLYPH[u.cls] + 4, 0, TAU); ctx.stroke();
-    }
+    const g = [q[0], q[1], p[2], GLYPH[u.cls], u.op];
+    glyphs.push(g);
+    if (opts.hover === u.id) hoverGlyph = g;
+  }
+  ctx.lineWidth = 1.25; ctx.strokeStyle = theme.glyphStroke;
+  for (let op = 0; op < theme.ops.length; op++) {
+    ctx.beginPath();
+    let any = false;
+    for (const g of glyphs) if (g[4] === op) { trianglePath(ctx, g[0], g[1], g[2], g[3]); any = true; }
+    if (!any) continue;
+    ctx.fillStyle = theme.ops[op]; ctx.fill(); ctx.stroke();
+  }
+  if (hoverGlyph) {
+    ctx.strokeStyle = theme.ink; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(hoverGlyph[0], hoverGlyph[1], hoverGlyph[3] + 4, 0, TAU); ctx.stroke();
   }
   if (violating.length) {
     ctx.fillStyle = theme.violation; ctx.strokeStyle = theme.violation; ctx.lineWidth = 2;

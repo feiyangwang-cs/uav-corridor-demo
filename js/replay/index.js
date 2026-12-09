@@ -286,12 +286,14 @@ export async function mountReplay(root) {
     return { airborne, pairsNow: pairs.length, pairsInView: pairs.length };
   }
 
+  // One frame per animation frame: `raf` stays set while the body runs, so the clock's own notifications
+  // (which call wake() through touch()) cannot schedule a second callback for the same frame.
   function loop(ts) {
-    raf = 0;
     const dt = lastWall ? Math.min(0.1, (ts - lastWall) / 1000) : 0;
     lastWall = ts;
     const moved = clock.advance(dt);
     if (moved || dirty) { draw(); dirty = false; }
+    raf = 0;
     if (visible && !document.hidden && (clock.playing || dirty)) raf = requestAnimationFrame(loop);
     else lastWall = 0;
   }

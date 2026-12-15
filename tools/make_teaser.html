@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Teaser figure · UAV corridor access control</title>
+<!-- Draws assets/figures/teaser.png: the same moment of one example scene without and with shared take-off plans, and the
+     headline numbers of the rule-based study (data/results/r4_gates.json, loads.high.j1). Render from the repository root:
+       python3 -m http.server 8000
+       "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+         --force-device-scale-factor=2 --window-size=1200,675 --virtual-time-budget=15000 \
+         --screenshot=assets/figures/teaser.png "http://localhost:8000/tools/make_teaser.html"
+     Query parameters: scene, flyer, t (seconds), box (x0,y0,x1,y1 in local metres), W and H (CSS pixels; keep them
+     equal to --window-size). -->
+<link rel="stylesheet" href="../css/site.css">
+<style>
+  html, body { margin: 0; background: #fff; }
+  #fig { box-sizing: border-box; background: #fff; color: var(--ink); font-family: var(--font); display: grid; grid-template-rows: 1fr auto; padding: 24px 28px 22px; row-gap: 11px; }
+  .panels { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; min-height: 0; }
+  .panel { display: grid; grid-template-rows: auto 1fr; row-gap: 7px; min-height: 0; }
+  .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .title { font-size: 21px; font-weight: 650; letter-spacing: -0.01em; }
+  .sub { font-size: 14.5px; color: var(--ink2); }
+  .frame { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; min-height: 0; }
+  .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .tag { position: absolute; left: 12px; bottom: 10px; font-size: 14px; font-weight: 650; background: rgba(255, 255, 255, 0.88); border-radius: 6px; padding: 3px 8px; font-variant-numeric: tabular-nums; }
+  .tag.bad { color: var(--violation-ink); }
+  .tag.good { color: var(--ink2); }
+  .foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+  .kpis { display: flex; gap: 32px; align-items: flex-start; }
+  .kpi .v { font-size: 40px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .kpi .l { font-size: 14px; color: var(--ink2); line-height: 1.25; margin-top: 4px; white-space: nowrap; }
+  .right { display: grid; justify-items: end; gap: 6px; }
+  .legend { display: flex; gap: 14px; align-items: center; font-size: 13px; color: var(--ink2); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .note { font-size: 11.5px; color: var(--ink3); text-align: right; line-height: 1.3; }
+</style>
+</head>
+<body>
+<div id="fig">
+  <div class="panels">
+    <div class="panel">
+      <div class="head"><span class="title">No coordination</span><span class="sub">every flight takes off as planned</span></div>
+      <div class="frame"><canvas id="cL"></canvas><div class="tag" id="tagL"></div></div>
+    </div>
+    <div class="panel">
+      <div class="head"><span class="title">Shared take-off plans</span><span class="sub">pre-departure deconfliction across operators</span></div>
+      <div class="frame"><canvas id="cR"></canvas><div class="tag" id="tagR"></div></div>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="kpis">
+      <div class="kpi"><div class="v" id="kI"></div><div class="l">separation-violation time</div></div>
+      <div class="kpi"><div class="v" id="kH"></div><div class="l" id="lH"></div></div>
+    </div>
+    <div class="right">
+      <div class="legend" id="legend"></div>
+      <div class="note" id="note"></div>
+    </div>
+  </div>
+</div>
+<script type="module">
+import { loadJSON, loadRun, posAt, inViolation } from "../js/replay/data.js";
+import { Camera } from "../js/replay/camera.js";
+import { drawDynamic, readTheme, triangle } from "../js/replay/render.js";
+
+const TASKS = 13500;                       // 90 scenes x 150 flights in the rule-based study
+const q = new URLSearchParams(location.search);
+const W = +(q.get("W") || 1200), H = +(q.get("H") || 675);
+const scene = +(q.get("scene") || 37004), flyer = q.get("flyer") || "idm", t = +(q.get("t") || 190);
+const fig = document.getElementById("fig");
+fig.style.width = W + "px"; fig.style.height = H + "px";
+
+const theme = readTheme(document.documentElement);
+theme.context = "#e1e6ec"; theme.tube = "#bfccdb";      // the scene's corridors a step darker than the city network
+
+const [net, idx, r4] = await Promise.all([loadJSON("../data/network.json"), loadJSON("../data/runs/index.json"), loadJSON("../data/results/r4_gates.json")]);
+const runOf = (arm) => idx.runs.find((r) => r.scene === scene && r.flyer === flyer && r.arm === arm);
+const [runL, runR] = await Promise.all([loadRun("../data/" + runOf("asap").file), loadRun("../data/" + runOf("full").file)]);
+const box = q.get("box") ? q.get("box").split(",").map(Number) : net.views.all;
+
+// headline numbers: rule-based controller, high load, the experiment's primary take-off jitter
+const A = r4.loads.high.j1.arms, dD = r4.loads.high.j1.contrasts["asap-full"].D;
+document.getElementById("kI").textContent = `−${Math.round((100 * (A.asap.I - A.full.I)) / A.asap.I)}%`;
+document.getElementById("kH").textContent = `${((100 * A.full.held_tasks) / TASKS).toFixed(1)}%`;
+const delay = dD.lo <= 0 && dD.hi >= 0 ? "in-flight delay unchanged" : "in-flight delay changed";   // 95% CI of the paired difference
+document.getElementById("lH").innerHTML = `of flights wait on the ground, ${Math.round(A.full.hold_seconds / A.full.held_tasks)}&nbsp;s on average;<br>${delay}`;
+
+const tri = (fill) => `<svg width="14" height="14" viewBox="-8 -8 16 16"><path d="M7.5 0 L-6 5 L-6 -5 Z" fill="${fill}" stroke="${theme.glyphStroke}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+document.getElementById("legend").innerHTML =
+  `<span>${tri(theme.ops[0])}${tri(theme.ops[1])}${tri(theme.ops[2])} three operators</span>` +
+  `<span><svg width="18" height="18" viewBox="-9 -9 18 18"><circle r="7.5" fill="${theme.violation}" fill-opacity="0.18" stroke="${theme.violation}" stroke-width="1.8"/></svg> closer than 50&nbsp;m</span>`;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+document.getElementById("note").innerHTML =
+  `Example scene, ${runOf("asap").load} load, same moment on both sides (t&nbsp;=&nbsp;${mmss(t)}).<br>` +
+  `Numbers: 90 paired scenes, rule-based flight controller, high load.<br>` +
+  `Corridors built from OpenStreetMap data, &copy; OpenStreetMap contributors (ODbL).`;
+
+const DPR = window.devicePixelRatio || 1;
+const cam = new Camera();
+
+function drawStatic(ctx) {
+  ctx.fillStyle = theme.surface; ctx.fillRect(0, 0, cam.w, cam.h);
+  const [vx0, vy0, vx1, vy1] = cam.viewport();
+  const inView = (x0, y0, x1, y1) => Math.max(x0, x1) >= vx0 - 200 && Math.min(x0, x1) <= vx1 + 200 && Math.max(y0, y1) >= vy0 - 200 && Math.min(y0, y1) <= vy1 + 200;
+  ctx.strokeStyle = theme.context; ctx.lineWidth = 1.2; ctx.beginPath();          // the rest of the city network
+  for (const [x0, y0, x1, y1] of net.context_tubes) {
+    if (!inView(x0, y0, x1, y1)) continue;
+    const a = cam.toScreen(x0, y0), b = cam.toScreen(x1, y1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+  }
+  ctx.stroke();
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = theme.tube;
+  ctx.lineWidth = Math.max(4.5, net.corridor_width_m * cam.scale); ctx.beginPath();
+  for (const p of net.tubes) {
+    if (!inView(p.a[0], p.a[1], p.b[0], p.b[1])) continue;
+    const a = cam.toScreen(p.a[0], p.a[1]), b = cam.toScreen(p.b[0], p.b[1]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+  }
+  for (const u of runL.uav) {                     // the junction arcs are not among the exported pieces: the flown paths trace them
+    if (u.t0 == null) continue;
+    for (let k = 0; k < u.n; k++) { const p = cam.toScreen(u.x[k], u.y[k]); if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
+  }
+  ctx.stroke();
+  ctx.fillStyle = theme.surface; ctx.strokeStyle = theme.ink2; ctx.lineWidth = 1.5;   // entries
+  for (const e of net.entries) { const p = cam.toScreen(e.xy[0], e.xy[1]); triangle(ctx, p[0], p[1], (e.heading_deg * Math.PI) / 180, 7); ctx.fill(); ctx.stroke(); }
+}
+
+function paint(id, run) {
+  const c = document.getElementById(id), r = c.getBoundingClientRect();
+  const w = Math.round(r.width), h = Math.round(r.height);
+  c.width = Math.round(w * DPR); c.height = Math.round(h * DPR);
+  if (cam.w !== w || cam.h !== h) { cam.setSize(w, h); cam.fit(box, 0.02); }
+  const ctx = c.getContext("2d"); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawStatic(ctx);
+  // a soft red disc under every aircraft with a neighbour closer than 50 m, so that conflicts still show when the figure is small;
+  // one path, so that overlapping discs are filled once
+  ctx.fillStyle = theme.violation; ctx.globalAlpha = 0.2; ctx.beginPath();
+  for (const u of run.uav) {
+    const p = posAt(u, t); if (!p || !inViolation(u, t)) continue;
+    const s = cam.toScreen(p[0], p[1]); ctx.moveTo(s[0] + 34, s[1]); ctx.arc(s[0], s[1], 34, 0, 2 * Math.PI);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+  const out = drawDynamic(ctx, run, net, t, cam, theme, { trailSeconds: 30 });
+  if (id === "cR") {                              // scale bar
+    const x1 = w - 18, x0 = x1 - 2000 * cam.scale, y = h - 18;
+    ctx.strokeStyle = theme.ink2; ctx.lineWidth = 1.5; ctx.beginPath();
+    ctx.moveTo(x0, y - 5); ctx.lineTo(x0, y); ctx.lineTo(x1, y); ctx.lineTo(x1, y - 5); ctx.stroke();
+    ctx.fillStyle = theme.ink2; ctx.font = `500 12.5px ${theme.font}`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText("2 km", (x0 + x1) / 2, y - 4);
+  }
+  return out;
+}
+for (const [side, run] of [["L", runL], ["R", runR]]) {
+  const n = paint("c" + side, run).pairsInView, tag = document.getElementById("tag" + side);
+  tag.textContent = `${n} ${n === 1 ? "pair" : "pairs"} closer than 50 m`;
+  tag.className = "tag " + (n ? "bad" : "good");
+}
+document.body.dataset.ready = "1";
+</script>
+</body>
+</html>

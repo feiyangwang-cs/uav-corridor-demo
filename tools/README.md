@@ -6,6 +6,12 @@
   data parses: `python3 tools/check_links.py`.
 - `make_attribution.py` — renders `ATTRIBUTION.md` as `attribution.html` (GitHub Pages serves Markdown as a download).
   Run it after editing the Markdown file.
+- `make_teaser.html` — draws `assets/figures/teaser.png` (2400 × 1350), a summary figure for linking to the project:
+  one moment of an example scene without and with shared take-off plans, and the headline numbers read from
+  `data/results/r4_gates.json`. The headless Chrome command is in the comment at the top of the file.
+- `make_video.html` and `capture_video.mjs` — render the 10-second teaser video on the personal homepage (scene 37004,
+  rule-based controller, no coordination vs shared take-off plans, simulated seconds 150–270 at 12×). The commands are
+  in the comment at the top of `capture_video.mjs`; the video itself is not stored in this repository.
 
 ## Regenerating the replay data
 

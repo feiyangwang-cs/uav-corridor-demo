@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Teaser video frames · UAV corridor access control</title>
+<!-- Frames of the homepage teaser video (uav-corridor.mp4 on the personal homepage): one example scene without and with
+     shared take-off plans, side by side. window.renderAt(t) draws the moment t (seconds); tools/capture_video.mjs calls it
+     once per frame and saves the screenshots. Large type, because the video is shown small. Query parameters: scene,
+     flyer, W, H (CSS pixels). -->
+<link rel="stylesheet" href="../css/site.css">
+<style>
+  html, body { margin: 0; background: #fff; overflow: hidden; }
+  #fig { box-sizing: border-box; background: #fff; color: var(--ink); font-family: var(--font); display: grid; grid-template-rows: 1fr auto; padding: 18px 20px 10px; row-gap: 6px; }
+  .panels { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; min-height: 0; }
+  .panel { display: grid; grid-template-rows: auto 1fr; row-gap: 8px; min-height: 0; }
+  .title { font-size: 27px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.1; }
+  .frame { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; min-height: 0; }
+  .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .tag { position: absolute; left: 10px; bottom: 9px; font-size: 21px; font-weight: 700; background: rgba(255, 255, 255, 0.9); border-radius: 7px; padding: 2px 9px; font-variant-numeric: tabular-nums; }
+  .tag.bad { color: var(--violation-ink); }
+  .tag.good { color: var(--ink2); }
+  .clock { position: absolute; right: 10px; top: 8px; font-size: 16px; font-weight: 600; color: var(--ink2); background: rgba(255, 255, 255, 0.9); border-radius: 6px; padding: 1px 7px; font-variant-numeric: tabular-nums; }
+  .note { font-size: 10.5px; color: var(--ink3); text-align: right; }
+</style>
+</head>
+<body>
+<div id="fig">
+  <div class="panels">
+    <div class="panel">
+      <div class="title">No coordination</div>
+      <div class="frame"><canvas id="cL"></canvas><div class="tag" id="tagL"></div></div>
+    </div>
+    <div class="panel">
+      <div class="title">Shared take-off plans</div>
+      <div class="frame"><canvas id="cR"></canvas><div class="tag" id="tagR"></div><div class="clock" id="clock"></div></div>
+    </div>
+  </div>
+  <div class="note">Simulated scene over Boston, 12&times; speed. Corridors built from OpenStreetMap data, &copy; OpenStreetMap contributors (ODbL).</div>
+</div>
+<script type="module">
+import { loadJSON, loadRun, posAt, inViolation } from "../js/replay/data.js";
+import { Camera } from "../js/replay/camera.js";
+import { drawDynamic, readTheme, triangle } from "../js/replay/render.js";
+
+const q = new URLSearchParams(location.search);
+const W = +(q.get("W") || 960), H = +(q.get("H") || 540);
+const scene = +(q.get("scene") || 37004), flyer = q.get("flyer") || "idm";
+const fig = document.getElementById("fig");
+fig.style.width = W + "px"; fig.style.height = H + "px";
+
+const theme = readTheme(document.documentElement);
+theme.context = "#e1e6ec"; theme.tube = "#bfccdb";
+
+const [net, idx] = await Promise.all([loadJSON("../data/network.json"), loadJSON("../data/runs/index.json")]);
+const runOf = (arm) => idx.runs.find((r) => r.scene === scene && r.flyer === flyer && r.arm === arm);
+const [runL, runR] = await Promise.all([loadRun("../data/" + runOf("asap").file), loadRun("../data/" + runOf("full").file)]);
+const box = net.views.all;
+
+const DPR = window.devicePixelRatio || 1;
+const cam = new Camera();
+const statics = {};                                // the network layer is the same in every frame: draw it once per canvas
+
+function drawStatic(ctx) {
+  ctx.fillStyle = theme.surface; ctx.fillRect(0, 0, cam.w, cam.h);
+  const [vx0, vy0, vx1, vy1] = cam.viewport();
+  const inView = (x0, y0, x1, y1) => Math.max(x0, x1) >= vx0 - 200 && Math.min(x0, x1) <= vx1 + 200 && Math.max(y0, y1) >= vy0 - 200 && Math.min(y0, y1) <= vy1 + 200;
+  ctx.strokeStyle = theme.context; ctx.lineWidth = 1.2; ctx.beginPath();
+  for (const [x0, y0, x1, y1] of net.context_tubes) {
+    if (!inView(x0, y0, x1, y1)) continue;
+    const a = cam.toScreen(x0, y0), b = cam.toScreen(x1, y1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+  }
+  ctx.stroke();
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = theme.tube;
+  ctx.lineWidth = Math.max(4.5, net.corridor_width_m * cam.scale); ctx.beginPath();
+  for (const p of net.tubes) {
+    if (!inView(p.a[0], p.a[1], p.b[0], p.b[1])) continue;
+    const a = cam.toScreen(p.a[0], p.a[1]), b = cam.toScreen(p.b[0], p.b[1]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+  }
+  for (const u of runL.uav) {
+    if (u.t0 == null) continue;
+    for (let k = 0; k < u.n; k++) { const p = cam.toScreen(u.x[k], u.y[k]); if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
+  }
+  ctx.stroke();
+  ctx.fillStyle = theme.surface; ctx.strokeStyle = theme.ink2; ctx.lineWidth = 1.5;
+  for (const e of net.entries) { const p = cam.toScreen(e.xy[0], e.xy[1]); triangle(ctx, p[0], p[1], (e.heading_deg * Math.PI) / 180, 7); ctx.fill(); ctx.stroke(); }
+}
+
+function paint(id, run, t) {
+  const c = document.getElementById(id), r = c.getBoundingClientRect();
+  const w = Math.round(r.width), h = Math.round(r.height);
+  if (c.width !== Math.round(w * DPR)) { c.width = Math.round(w * DPR); c.height = Math.round(h * DPR); }
+  if (cam.w !== w || cam.h !== h) { cam.setSize(w, h); cam.fit(box, 0.02); }
+  const ctx = c.getContext("2d"); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (!statics[id]) {
+    const off = document.createElement("canvas"); off.width = c.width; off.height = c.height;
+    const o = off.getContext("2d"); o.setTransform(DPR, 0, 0, DPR, 0, 0); drawStatic(o); statics[id] = off;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(statics[id], 0, 0); ctx.restore();
+  ctx.fillStyle = theme.violation; ctx.globalAlpha = 0.2; ctx.beginPath();
+  for (const u of run.uav) {
+    const p = posAt(u, t); if (!p || !inViolation(u, t)) continue;
+    const s = cam.toScreen(p[0], p[1]); ctx.moveTo(s[0] + 30, s[1]); ctx.arc(s[0], s[1], 30, 0, 2 * Math.PI);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+  return drawDynamic(ctx, run, net, t, cam, theme, { trailSeconds: 30 });
+}
+
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+window.renderAt = (t) => {
+  for (const [side, run] of [["L", runL], ["R", runR]]) {
+    const n = paint("c" + side, run, t).pairsInView, tag = document.getElementById("tag" + side);
+    tag.textContent = `${n} ${n === 1 ? "pair" : "pairs"} closer than 50 m`;
+    tag.className = "tag " + (n ? "bad" : "good");
+  }
+  document.getElementById("clock").textContent = `t = ${mmss(t)}`;
+  return true;
+};
+document.body.dataset.ready = "1";
+</script>
+</body>
+</html>

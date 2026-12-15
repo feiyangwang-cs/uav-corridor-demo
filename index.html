@@ -8,7 +8,8 @@
 <meta property="og:title" content="Who gets to use the corridor? Access control for multi-operator UAV air corridors">
 <meta property="og:description" content="Interactive replay and results of a pre-registered simulation study: what drone operators must share, and at which layer, to keep 50 m separation without losing throughput.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="assets/og.png">
+<meta property="og:image" content="https://feiyangwang-cs.github.io/uav-corridor-demo/assets/og.png">
+<meta property="og:url" content="https://feiyangwang-cs.github.io/uav-corridor-demo/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
@@ -17,11 +18,7 @@
 </head>
 <body>
 <div class="wrap">
-  <nav class="nav" aria-label="Sections">
-    <a class="brand" href="#top">UAV corridor access control</a>
-    <a href="#replay-widget">Replay</a><a href="#network">Map</a><a class="secondary" href="#method">Method</a>
-    <a href="#results">Results</a><a class="secondary" href="#negative">What did not work</a><a href="#about">About</a>
-  </nav>
+  <div class="nav"><a class="brand" href="#top">UAV corridor access control</a></div>
 </div>
 
 <header class="hero wrap" id="top">
@@ -41,7 +38,6 @@
     <div class="tile"><div class="value">&minus;29%</div><div class="label">Violation time with the learned flight policy</div><div class="sub">medium load, 5 training seeds</div></div>
     <div class="tile"><div class="value">90&thinsp;&times;&thinsp;5</div><div class="label">Scenes &times; seeds per pre-registered comparison</div><div class="sub">paired scenes, bootstrap confidence intervals</div></div>
   </div>
-  <p class="byline"><span>Feiyang Wang · Master's student, Electrical and Computer Engineering, Cornell University</span><span class="actions"><a class="btn" href="map.html">Explore the network map</a><a class="btn" href="#results">Results</a></span></p>
 </header>
 
 <section id="network"><div class="wrap">
@@ -111,42 +107,10 @@
       <details><summary>Numbers behind this chart</summary><div class="table-slot"></div></details>
     </figure>
   </div>
-  <h3 class="sub">Also found</h3>
-  <!-- Heterogeneous fleets: report section 3 (6.2 -> 8.5% medium, 8.8 -> 12.8% high). Quota: data/results/r7_results.json loads.*.arms tok_own vs tok_full (0.248 -> 0.182 medium, 0.703 -> 0.487 high; on-time S 83.1 / 82.6 both), tok_full vs tok_full_fifo (S 83.1 vs 79.3, I 0.182 vs 0.118 med), tok_full vs full (I +0.016 med CI 0.001..0.031, -0.033 high CI -0.117..0.032; unflown 25.1%). Public board: pub_slot vs own (0.204 vs 0.222 med, CI -0.046..0.009), pub_slot vs full (+0.038, CI 0.007..0.066). -->
-  <ul class="plain">
-    <li><b>Mixed fleets cost delay, not safety:</b> nine aircraft types instead of one raise mean delay from 6.2% to 8.5% of free-flow time at medium load (8.8% to 12.8% at high) with no rise in violations; agile aircraft queue behind sluggish ones.</li>
-    <li><b>Under quotas, what helps the dispatcher is seeing the other companies' plans:</b> violation time 0.248% &rarr; 0.182% at medium load, 0.703% &rarr; 0.487% at high, at equal on-time rates. Deferring the most expensive orders first wins 3.8 points of on-time rate over first-come-first-served but adds violations: a trade-off. The quota itself, which grounds a quarter of the orders, brought no clear reduction in violation time.</li>
-    <li><b>Public observations are no substitute for shared plans:</b> a release rule built only on a public board of entry slots is indistinguishable from own-plans-only (0.204% vs 0.222%) and clearly worse than shared plans (0.166%).</li>
-  </ul>
-</div></section>
-
-<section id="negative"><div class="wrap">
-  <h2>What did not work</h2>
-  <!-- Report sections 2.4, 4, 6, 9 and 10. -->
-  <ul class="plain">
-    <li><b>Training the flight policy from scratch</b> on the city network: zero arrivals after 4.5&nbsp;million steps, in every ablation. Imitation warm-start fixed it, at the price of a policy that stays close to the rule-based controller.</li>
-    <li><b>Showing aircraft their neighbours' performance limits</b> at the flight layer: no improvement; policies given the true limits did no better than policies given fake ones.</li>
-    <li><b>A learned company dispatcher</b> for the quota layer failed, and the first quota calibration starved every arm; the quota results above come from a redesigned rule-based dispatcher.</li>
-    <li><b>The least agile aircraft type</b> is thrown out of a few sharp bends built from short straight pieces and cannot re-enter (0.2% of flights): a known map and simulator limitation.</li>
-  </ul>
-</div></section>
-
-<section id="about"><div class="wrap two">
-  <div>
-    <h2>How it was done, and by whom</h2>
-    <p>Every experiment was <b>pre-registered</b> (scenes, arms, metrics, thresholds and stopping rules written down before the run). Result files carry a fingerprint of the code and the device; every headline number was recomputed independently from the raw files by a separate script. The simulator is a batched PyTorch implementation of the corridor environment (many scenes &times; 150 aircraft per call, float64, verified step by step against the reference implementation); training and evaluation ran unattended on rented GPUs with automatic guards, for about US$75 of GPU time in total.</p>
-    <p>I am Feiyang Wang, a master's student in Electrical and Computer Engineering at Cornell University (graduating December 2026). I built the corridor-network pipeline from OpenStreetMap data, the batched GPU simulator and the experiment pipeline, designed the deconfliction and quota experiments, and did the analysis. The project is joint work with collaborators at Cornell; a paper is in preparation. The experiment code builds on the GPL-3.0 code of Aloor, Govada and Balakrishnan and is not redistributed here; it is available on request. <!-- TODO: add contact e-mail, GitHub profile and CV link --></p>
-  </div>
-  <div class="card small">
-    <div class="kicker">Stack, credits and licences</div>
-    <p>Python, PyTorch, NumPy; multi-agent PPO with a graph-network actor; GeoPandas, Shapely and OSMnx for the network build; Leaflet for the map. This page is plain HTML, CSS and JavaScript with replay data exported from the simulator.</p>
-    <p>Flight-layer method and reference code: J. J. Aloor and H. Balakrishnan, <i>Decentralized Coordination of Autonomous Traffic Through Advanced Air Mobility Corridors</i>, AIAA SciTech Forum 2026; J. J. Aloor, A. Govada and H. Balakrishnan, <i>Decentralized Autonomous Traffic Management through Corridor Networks</i>, ATRDS 2026. Their code (GPL-3.0) served as the reference implementation and training framework; no part of it is included in this site.</p>
-    <p>Corridor geometry contains information from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; OpenStreetMap contributors, made available under the Open Database License. Map tiles &copy; Esri and the U.S. Geological Survey. Map rendering by <a href="https://leafletjs.com/">Leaflet</a> (BSD-2-Clause). Text, figures and simulation outputs: CC&nbsp;BY&nbsp;4.0; page code: MIT; full credits on the <a href="attribution.html">attribution page</a>.</p>
-  </div>
 </div></section>
 
 <footer><div class="wrap">
-  <p>&copy; 2026 Feiyang Wang. Text and figures CC BY 4.0; page code MIT; corridor geometry ODbL (OpenStreetMap contributors). Numbers are rounded in the text and given in full in the data files.</p>
+  <p>&copy; 2026 Feiyang Wang. Text and figures CC BY 4.0; page code MIT; corridor geometry ODbL (OpenStreetMap contributors). Numbers are rounded in the text and given in full in the data files. Full credits on the <a href="attribution.html">attribution page</a>.</p>
 </div></footer>
 
 <script type="module" src="js/main.js"></script>

@@ -4,118 +4,153 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <title>Teaser video frames · UAV corridor access control</title>
-<!-- Frames of the homepage teaser video (uav-corridor.mp4 on the personal homepage): one example scene without and with
-     shared take-off plans, side by side. window.renderAt(t) draws the moment t (seconds); tools/capture_video.mjs calls it
-     once per frame and saves the screenshots. Large type, because the video is shown small. Query parameters: scene,
-     flyer, W, H (CSS pixels). -->
+<!-- Frames of the homepage teaser video (uav-corridor.mp4 on the personal homepage): a close-up of one merge of an example
+     scene, where the streams from V11 and V16 join (merge point V16.M), without and with shared take-off plans, one above
+     the other. Every aircraft carries a circle of radius 25 m, so two circles overlap when the aircraft are closer than
+     50 m; the red state is read from the replay data (inViolation), not from the drawing. window.renderAt(t) draws the
+     moment t (simulated seconds); tools/capture_video.mjs calls it once per frame and saves the screenshots.
+     Query parameters: scene, flyer, merge (merge point id), rot (world heading that points to screen-right, degrees),
+     along and east (view centre relative to the merge, metres), span (metres across a panel), speed (only printed in
+     the caption), W and H (CSS pixels; keep them equal to the capture size). -->
 <link rel="stylesheet" href="../css/site.css">
 <style>
   html, body { margin: 0; background: #fff; overflow: hidden; }
-  #fig { box-sizing: border-box; background: #fff; color: var(--ink); font-family: var(--font); display: grid; grid-template-rows: 1fr auto; padding: 18px 20px 10px; row-gap: 6px; }
-  .panels { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; min-height: 0; }
-  .panel { display: grid; grid-template-rows: auto 1fr; row-gap: 8px; min-height: 0; }
-  .title { font-size: 27px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.1; }
-  .frame { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; min-height: 0; }
-  .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .tag { position: absolute; left: 10px; bottom: 9px; font-size: 21px; font-weight: 700; background: rgba(255, 255, 255, 0.9); border-radius: 7px; padding: 2px 9px; font-variant-numeric: tabular-nums; }
-  .tag.bad { color: var(--violation-ink); }
-  .tag.good { color: var(--ink2); }
-  .clock { position: absolute; right: 10px; top: 8px; font-size: 16px; font-weight: 600; color: var(--ink2); background: rgba(255, 255, 255, 0.9); border-radius: 6px; padding: 1px 7px; font-variant-numeric: tabular-nums; }
-  .note { font-size: 10.5px; color: var(--ink3); text-align: right; }
+  #fig { box-sizing: border-box; background: #fff; font-family: var(--font); display: grid; grid-template-rows: 1fr 1fr auto; row-gap: 12px; padding: 12px 12px 6px; }
+  .panel { position: relative; border-radius: 14px; overflow: hidden; min-height: 0; }
+  .panel.bad { border: 4px solid #e58b8b; }
+  .panel.good { border: 4px solid #7cc79a; }
+  .panel canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .lab { position: absolute; right: 12px; bottom: 10px; display: flex; align-items: flex-end; gap: 14px; }
+  .pill { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 27px; font-weight: 700; letter-spacing: -0.01em; border-radius: 999px; padding: 5px 18px 5px 8px; margin-bottom: 4px; }
+  .pill svg { width: 34px; height: 34px; display: block; }
+  .bad .pill { background: #d63a3a; }
+  .good .pill { background: #1f9d55; }
+  .count { text-align: right; font-variant-numeric: tabular-nums; line-height: 1; }
+  .count b { font-size: 58px; font-weight: 800; letter-spacing: -0.02em; }
+  .count span { display: block; font-size: 16px; font-weight: 600; margin-top: 2px; white-space: nowrap; }
+  .bad .count { color: #c22f30; }
+  .good .count { color: #18794a; }
+  .note { font-size: 10.5px; color: #757575; text-align: right; }
 </style>
 </head>
 <body>
 <div id="fig">
-  <div class="panels">
-    <div class="panel">
-      <div class="title">No coordination</div>
-      <div class="frame"><canvas id="cL"></canvas><div class="tag" id="tagL"></div></div>
-    </div>
-    <div class="panel">
-      <div class="title">Shared take-off plans</div>
-      <div class="frame"><canvas id="cR"></canvas><div class="tag" id="tagR"></div><div class="clock" id="clock"></div></div>
-    </div>
+  <div class="panel bad"><canvas id="cT"></canvas>
+    <div class="lab"><div class="pill"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#fff"/><path d="M11 11 L23 23 M23 11 L11 23" stroke="#d63a3a" stroke-width="4.2" stroke-linecap="round"/></svg>No coordination</div>
+    <div class="count"><b id="nT">0</b><span>pairs closer than 50 m</span></div></div>
   </div>
-  <div class="note">Simulated scene over Boston, 12&times; speed. Corridors built from OpenStreetMap data, &copy; OpenStreetMap contributors (ODbL).</div>
+  <div class="panel good"><canvas id="cB"></canvas>
+    <div class="lab"><div class="pill"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#fff"/><path d="M10 17.5 L15 22.5 L24.5 12" fill="none" stroke="#1f9d55" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Shared take-off plans</div>
+    <div class="count"><b id="nB">0</b><span>pairs closer than 50 m</span></div></div>
+  </div>
+  <div class="note">One merge in a simulated scene over Boston, <span id="spd"></span>&times; speed. Circles: 50 m separation. Corridors built from OpenStreetMap data, &copy; OpenStreetMap contributors (ODbL).</div>
 </div>
 <script type="module">
-import { loadJSON, loadRun, posAt, inViolation } from "../js/replay/data.js";
-import { Camera } from "../js/replay/camera.js";
-import { drawDynamic, readTheme, triangle } from "../js/replay/render.js";
+import { loadJSON, loadRun, posAt, inViolation, isAirborne } from "../js/replay/data.js";
 
 const q = new URLSearchParams(location.search);
-const W = +(q.get("W") || 960), H = +(q.get("H") || 540);
+const W = +(q.get("W") || 960), H = +(q.get("H") || 720);
 const scene = +(q.get("scene") || 37004), flyer = q.get("flyer") || "idm";
-const fig = document.getElementById("fig");
-fig.style.width = W + "px"; fig.style.height = H + "px";
-
-const theme = readTheme(document.documentElement);
-theme.context = "#e1e6ec"; theme.tube = "#bfccdb";
+document.getElementById("spd").textContent = q.get("speed") || "6";
+const fig = document.getElementById("fig"); fig.style.width = W + "px"; fig.style.height = H + "px";
 
 const [net, idx] = await Promise.all([loadJSON("../data/network.json"), loadJSON("../data/runs/index.json")]);
 const runOf = (arm) => idx.runs.find((r) => r.scene === scene && r.flyer === flyer && r.arm === arm);
-const [runL, runR] = await Promise.all([loadRun("../data/" + runOf("asap").file), loadRun("../data/" + runOf("full").file)]);
-const box = net.views.all;
+const [runT, runB] = await Promise.all([loadRun("../data/" + runOf("asap").file), loadRun("../data/" + runOf("full").file)]);
 
+// view: the merge where the streams from V11 and V16 join; the merged corridor runs to the right
+const ROT = (+(q.get("rot") || 78) * Math.PI) / 180;            // world heading that points to screen-right
+const MERGE = net.merge_points.find((m) => m.id === (q.get("merge") || "V16.M")).xy;
+const along = +(q.get("along") || 205), east = +(q.get("east") || 58), span = +(q.get("span") || 620);   // metres
+const CX = MERGE[0] + along * Math.cos(ROT) + east * Math.sin(ROT), CY = MERGE[1] + along * Math.sin(ROT) - east * Math.cos(ROT);
+const cosR = Math.cos(ROT), sinR = Math.sin(ROT);
+const OPS = ["#257de0", "#e09a00", "#00b894"];
+const RED = "#dc3c3d";
 const DPR = window.devicePixelRatio || 1;
-const cam = new Camera();
-const statics = {};                                // the network layer is the same in every frame: draw it once per canvas
+const SEP = net.d_min_m;                                         // 50 m
+const ICON = [17, 20, 23];                                       // px, centre to rotor hub, by class S, M, L
 
-function drawStatic(ctx) {
-  ctx.fillStyle = theme.surface; ctx.fillRect(0, 0, cam.w, cam.h);
-  const [vx0, vy0, vx1, vy1] = cam.viewport();
-  const inView = (x0, y0, x1, y1) => Math.max(x0, x1) >= vx0 - 200 && Math.min(x0, x1) <= vx1 + 200 && Math.max(y0, y1) >= vy0 - 200 && Math.min(y0, y1) <= vy1 + 200;
-  ctx.strokeStyle = theme.context; ctx.lineWidth = 1.2; ctx.beginPath();
-  for (const [x0, y0, x1, y1] of net.context_tubes) {
-    if (!inView(x0, y0, x1, y1)) continue;
-    const a = cam.toScreen(x0, y0), b = cam.toScreen(x1, y1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-  }
-  ctx.stroke();
-  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = theme.tube;
-  ctx.lineWidth = Math.max(4.5, net.corridor_width_m * cam.scale); ctx.beginPath();
-  for (const p of net.tubes) {
-    if (!inView(p.a[0], p.a[1], p.b[0], p.b[1])) continue;
-    const a = cam.toScreen(p.a[0], p.a[1]), b = cam.toScreen(p.b[0], p.b[1]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-  }
-  for (const u of runL.uav) {
-    if (u.t0 == null) continue;
-    for (let k = 0; k < u.n; k++) { const p = cam.toScreen(u.x[k], u.y[k]); if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
-  }
-  ctx.stroke();
-  ctx.fillStyle = theme.surface; ctx.strokeStyle = theme.ink2; ctx.lineWidth = 1.5;
-  for (const e of net.entries) { const p = cam.toScreen(e.xy[0], e.xy[1]); triangle(ctx, p[0], p[1], (e.heading_deg * Math.PI) / 180, 7); ctx.fill(); ctx.stroke(); }
+let w = 0, h = 0, s = 1;
+const toS = (x, y) => { const dx = x - CX, dy = y - CY; return [w / 2 + (dx * cosR + dy * sinR) * s, h / 2 - (-dx * sinR + dy * cosR) * s]; };
+
+function lanes(ctx) {
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+  const path = () => {
+    ctx.beginPath();
+    for (const p of net.tubes) { const a = toS(p.a[0], p.a[1]), b = toS(p.b[0], p.b[1]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+    for (const u of runT.uav) {                                  // the flown paths trace the junction arcs
+      if (u.t0 == null) continue;
+      for (let k = 0; k < u.n; k++) { const p = toS(u.x[k], u.y[k]); if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
+    }
+  };
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  path(); ctx.strokeStyle = "#cdd8e6"; ctx.lineWidth = net.corridor_width_m * s + 5; ctx.stroke();
+  path(); ctx.strokeStyle = "#eaf0f7"; ctx.lineWidth = net.corridor_width_m * s; ctx.stroke();
 }
 
+function drone(ctx, x, y, th, R, color) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(th);
+  ctx.lineCap = "round"; ctx.strokeStyle = "#20262e"; ctx.lineWidth = R * 0.24;
+  const a = R * Math.SQRT1_2;
+  ctx.beginPath(); ctx.moveTo(-a, -a); ctx.lineTo(a, a); ctx.moveTo(-a, a); ctx.lineTo(a, -a); ctx.stroke();
+  ctx.lineWidth = 1.6; ctx.fillStyle = "rgba(255,255,255,0.92)";
+  for (const [sx, sy] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) { ctx.beginPath(); ctx.arc(sx * a, sy * a, R * 0.46, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = color; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(0, 0, R * 0.5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(R * 0.27, 0, R * 0.14, 0, 7); ctx.fill();   // nose
+  ctx.restore();
+}
+
+const statics = {};
 function paint(id, run, t) {
   const c = document.getElementById(id), r = c.getBoundingClientRect();
-  const w = Math.round(r.width), h = Math.round(r.height);
+  if (!w) { w = Math.round(r.width); h = Math.round(r.height); s = w / span; }
   if (c.width !== Math.round(w * DPR)) { c.width = Math.round(w * DPR); c.height = Math.round(h * DPR); }
-  if (cam.w !== w || cam.h !== h) { cam.setSize(w, h); cam.fit(box, 0.02); }
   const ctx = c.getContext("2d"); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (!statics[id]) {
-    const off = document.createElement("canvas"); off.width = c.width; off.height = c.height;
-    const o = off.getContext("2d"); o.setTransform(DPR, 0, 0, DPR, 0, 0); drawStatic(o); statics[id] = off;
-  }
+  if (!statics[id]) { const off = document.createElement("canvas"); off.width = c.width; off.height = c.height; const o = off.getContext("2d"); o.setTransform(DPR, 0, 0, DPR, 0, 0); lanes(o); statics[id] = off; }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(statics[id], 0, 0); ctx.restore();
-  ctx.fillStyle = theme.violation; ctx.globalAlpha = 0.2; ctx.beginPath();
+  const R50 = (SEP / 2) * s, margin = R50 + 30, list = [];
   for (const u of run.uav) {
-    const p = posAt(u, t); if (!p || !inViolation(u, t)) continue;
-    const s = cam.toScreen(p[0], p[1]); ctx.moveTo(s[0] + 30, s[1]); ctx.arc(s[0], s[1], 30, 0, 2 * Math.PI);
+    const p = posAt(u, t); if (!p) continue;
+    const q2 = toS(p[0], p[1]);
+    if (q2[0] < -margin || q2[0] > w + margin || q2[1] < -margin || q2[1] > h + margin) continue;
+    list.push({ u, x: q2[0], y: q2[1], th: -(p[2] - ROT), viol: inViolation(u, t) });
   }
+  // trails
+  ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const d of list) {
+    ctx.strokeStyle = OPS[d.u.op]; ctx.globalAlpha = 0.28; ctx.beginPath(); let first = true;
+    for (let k = 9; k >= 0; k--) { const p = posAt(d.u, t - k); if (!p) continue; const a = toS(p[0], p[1]); if (first) { ctx.moveTo(a[0], a[1]); first = false; } else ctx.lineTo(a[0], a[1]); }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // separation circles: radius 25 m, so two circles overlap when the aircraft are closer than 50 m
+  for (const d of list) if (!d.viol) {
+    ctx.fillStyle = "rgba(73, 128, 196, 0.10)"; ctx.strokeStyle = "rgba(73, 128, 196, 0.55)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(d.x, d.y, R50, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  ctx.fillStyle = RED; ctx.globalAlpha = 0.26; ctx.beginPath();
+  for (const d of list) if (d.viol) { ctx.moveTo(d.x + R50, d.y); ctx.arc(d.x, d.y, R50, 0, 7); }
   ctx.fill(); ctx.globalAlpha = 1;
-  return drawDynamic(ctx, run, net, t, cam, theme, { trailSeconds: 30 });
+  ctx.strokeStyle = RED; ctx.lineWidth = 3.2;
+  for (const d of list) if (d.viol) { ctx.beginPath(); ctx.arc(d.x, d.y, R50, 0, 7); ctx.stroke(); }
+  for (const d of list) drone(ctx, d.x, d.y, d.th, ICON[d.u.cls], OPS[d.u.op]);
+  // pairs closer than 50 m during this second, with at least one aircraft in view
+  let n = 0;
+  for (const [i, j] of run.pairsByFrame.get(Math.min(run.T, Math.ceil(t))) || []) {
+    const a = posAt(run.uav[i], t), b = posAt(run.uav[j], t); if (!a || !b) continue;
+    const p = toS(a[0], a[1]), q3 = toS(b[0], b[1]);
+    if ((p[0] >= 0 && p[0] <= w && p[1] >= 0 && p[1] <= h) || (q3[0] >= 0 && q3[0] <= w && q3[1] >= 0 && q3[1] <= h)) n++;
+  }
+  return n;
 }
 
-const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 window.renderAt = (t) => {
-  for (const [side, run] of [["L", runL], ["R", runR]]) {
-    const n = paint("c" + side, run, t).pairsInView, tag = document.getElementById("tag" + side);
-    tag.textContent = `${n} ${n === 1 ? "pair" : "pairs"} closer than 50 m`;
-    tag.className = "tag " + (n ? "bad" : "good");
-  }
-  document.getElementById("clock").textContent = `t = ${mmss(t)}`;
+  document.getElementById("nT").textContent = paint("cT", runT, t);
+  document.getElementById("nB").textContent = paint("cB", runB, t);
   return true;
 };
+if (q.get("t")) window.renderAt(+q.get("t"));
 document.body.dataset.ready = "1";
 </script>
 </body>
